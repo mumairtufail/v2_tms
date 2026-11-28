@@ -103,7 +103,7 @@
                                     <template x-if="idx === 1">
                                         <select x-model="row.type"
                                                 :name="'cost_estimates[' + idx + '][type]'"
-                                                @change="normalizeRows()"
+                                                @change="row.description = row.type; normalizeRows()"
                                                 class="{{ $inputClass }}">
                                             <option value="Fuel (surcharge)">Fuel (surcharge)</option>
                                             <option value="Fuel (per mile)">Fuel (per mile)</option>
@@ -112,14 +112,15 @@
                                     </template>
                                     <template x-if="idx >= 2">
                                         <div class="flex items-center gap-2">
-                                            <input type="hidden" :name="'cost_estimates[' + idx + '][type]'" value="Miscellaneous">
-                                            <span class="text-xs text-gray-500 dark:text-gray-400">Miscellaneous</span>
+                                            <input type="hidden" :name="'cost_estimates[' + idx + '][type]'" :value="row.type">
+                                            <span class="text-xs text-gray-500 dark:text-gray-400" x-text="row.type"></span>
                                         </div>
                                     </template>
                                 </td>
 
                                 {{-- DESCRIPTION --}}
                                 <td class="px-4 py-2.5">
+                                    <input type="hidden" :name="'cost_estimates[' + idx + '][order_id]'" :value="row.order_id">
                                     <input type="text" x-model="row.description"
                                            :name="'cost_estimates[' + idx + '][description]'"
                                            :readonly="row.type === 'Fuel (surcharge)' && idx === 1"

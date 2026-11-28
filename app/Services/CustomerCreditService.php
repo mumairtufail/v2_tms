@@ -29,7 +29,7 @@ class CustomerCreditService
         'delivered',
     ];
 
-    public function usage(Customer $customer): array
+    public function usage(Customer $customer, ?int $excludeOrderId = null): array
     {
         $limit = $customer->credit_limit !== null ? (float) $customer->credit_limit : null;
 
@@ -37,6 +37,7 @@ class CustomerCreditService
             ->where('customer_id', $customer->id)
             ->whereIn('status', self::COMMITTED_STATUSES)
             ->whereNull('quickbooks_invoice_id')
+            ->when($excludeOrderId, fn ($query) => $query->where('id', '!=', $excludeOrderId))
             ->with('quote.costs')
             ->get()
             ->sum(fn (Order $order) => (float) ($order->quote?->costs->where('category', 'customer')->sum('cost') ?? 0));
@@ -55,6 +56,32 @@ class CustomerCreditService
             'over' => $limit !== null && $used >= $limit,
             'percent' => ($limit !== null && $limit > 0) ? min(100, (int) round(($used / $limit) * 100)) : null,
         ];
+    }
+
+    /**
+     * Why an order worth $total would take the customer past their limit, or null
+     * when it fits. The order's own committed amount is left out so it is not
+     * counted twice.
+     */
+    public function exceededMessage(Order $order, float $total): ?string
+    {
+        if (! $order->customer) {
+            return null;
+        }
+
+        $usage = $this->usage($order->customer, $order->id);
+
+        if (! $usage['has_limit'] || round($usage['used'] + $total, 2) <= $usage['limit']) {
+            return null;
+        }
+
+        return sprintf(
+            'Credit limit exceeded: %s has $%s of $%s available and this order is $%s.',
+            $order->customer->name,
+            number_format(max(0, $usage['limit'] - $usage['used']), 2),
+            number_format($usage['limit'], 2),
+            number_format($total, 2),
+        );
     }
 
     /** True when the customer has a limit and has already reached it. */

@@ -33,12 +33,20 @@
             <p class="mt-1 text-lg font-semibold text-gray-900 dark:text-white tabular-nums">
                 {{ $customer->credit_limit !== null ? '$ ' . number_format((float) $customer->credit_limit, 2) : 'No limit' }}
             </p>
-            @if($customer->credit_limit !== null && $customer->credit_balance !== null)
-            <p class="text-[11px] {{ (float) $customer->credit_balance > (float) $customer->credit_limit ? 'text-red-600' : 'text-gray-400' }}">
-                $ {{ number_format(max(0, (float) $customer->credit_limit - (float) $customer->credit_balance), 2) }} available
-            </p>
-            @endif
         </div>
+        @php $credit = app(\App\Services\CustomerCreditService::class)->usage($customer); @endphp
+        <div>
+            <p class="{{ $label }}">Used</p>
+            <p class="mt-1 text-lg font-semibold text-gray-900 dark:text-white tabular-nums">$ {{ number_format($credit['used'], 2) }}</p>
+            <p class="text-[11px] text-gray-400">Booked orders $ {{ number_format($credit['committed'], 2) }} + unpaid invoices $ {{ number_format($credit['invoiced'], 2) }}</p>
+        </div>
+        @if($credit['has_limit'])
+        <div>
+            <p class="{{ $label }}">Available</p>
+            <p class="mt-1 text-lg font-semibold tabular-nums {{ $credit['over'] ? 'text-red-600' : 'text-gray-900 dark:text-white' }}">$ {{ number_format(max(0, $credit['available']), 2) }}</p>
+            @if($credit['over'])<p class="text-[11px] text-red-600">Limit reached. New orders are blocked.</p>@endif
+        </div>
+        @endif
     </div>
 
     <form method="POST" action="{{ route('v2.customers.update', ['company' => $company->slug, 'customer' => $customer->id]) }}"

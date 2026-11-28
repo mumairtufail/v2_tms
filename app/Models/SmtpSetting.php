@@ -90,6 +90,17 @@ class SmtpSetting extends Model
             'help'           => 'Find the SMTP login and password under Sending → Domain settings → SMTP credentials. EU domains use smtp.eu.mailgun.org.',
             'help_url'       => null,
         ],
+        'mailtrap' => [
+            'label'          => 'Mailtrap',
+            'subtitle'       => 'Mailtrap Email Sending',
+            'host'           => 'live.smtp.mailtrap.io',
+            'port'           => 587,
+            'encryption'     => 'tls',
+            'username'       => 'api',
+            'password_label' => 'API token',
+            'help'           => 'Paste your Mailtrap API token as the password. The username is always "api", and the sender domain must be verified in Mailtrap.',
+            'help_url'       => null,
+        ],
         'ses' => [
             'label'          => 'Amazon SES',
             'subtitle'       => 'AWS Simple Email Service',

@@ -99,12 +99,26 @@ class OrderController extends Controller
 
         $wantsDraft = $request->input('save_as_draft') === '1';
 
-        // At the credit limit a submission is kept as a draft rather than lost,
-        // which is what the message on the existing-order path already promises.
+        // At the credit limit no new order is created, as a draft or otherwise
         $creditService = app(CustomerCreditService::class);
-        $heldForCredit = ! $wantsDraft && $creditService->isOverLimit($customer);
-        if ($heldForCredit) {
-            $request->merge(['save_as_draft' => '1']);
+        if ($creditService->isOverLimit($customer)) {
+            $usage = $creditService->usage($customer);
+
+            Log::channel('portal')->warning('New portal order blocked: credit limit reached', [
+                'customer_id' => $customer->id,
+                'company_id' => $company->id,
+                'used' => $usage['used'],
+                'limit' => $usage['limit'],
+            ]);
+
+            return redirect()
+                ->route('portal.orders.create', ['company' => $company->slug])
+                ->withInput()
+                ->with('error', sprintf(
+                    'A new order cannot be created: the account has reached its credit limit ($%s of $%s used). Please contact us to continue.',
+                    number_format($usage['used'], 2),
+                    number_format($usage['limit'], 2),
+                ));
         }
 
         DB::beginTransaction();
@@ -173,29 +187,16 @@ class OrderController extends Controller
             'order_number' => $order->order_number,
             'customer_id' => $customer->id,
             'status' => $order->fresh()?->status,
-            'held_for_credit' => $heldForCredit,
         ]);
 
         $request->attributes->set('activity_order_id', $order->id);
-        $request->attributes->set('activity_description', $wantsDraft || $heldForCredit
+        $request->attributes->set('activity_description', $wantsDraft
             ? 'Created the order as a draft'
             : 'Created and submitted the order');
 
         // update() flashed its generic "Order saved as draft." / "submitted"
         // message; replace it with one that names the new order.
         session()->forget('success');
-
-        if ($heldForCredit) {
-            $usage = $creditService->usage($customer);
-
-            return redirect()
-                ->route('portal.orders.edit', ['company' => $company->slug, 'order' => $order->id])
-                ->with('error', sprintf(
-                    'This order cannot be submitted: the account has reached its credit limit ($%s of $%s used). It is saved as a draft. Please contact us to continue.',
-                    number_format($usage['used'], 2),
-                    number_format($usage['limit'], 2),
-                ));
-        }
 
         return $response->with('success', $wantsDraft
             ? "Order {$order->order_number} saved as a draft."

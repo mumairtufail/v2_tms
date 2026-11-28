@@ -68,7 +68,8 @@ class OrderFormDataBuilder
         $carrierEditable = $stopManifestIds->count() <= 1;
 
         if ($carrierTargetManifest) {
-            $quoteData['carrier_rows'] = $carrierTargetManifest->costEstimates->map(fn ($c) => [
+            $quoteData['carrier_rows'] = app(ManifestService::class)
+                ->costEstimatesForOrder($carrierTargetManifest, $order->id)->map(fn ($c) => [
                 'type' => $c->type ?? 'Freight',
                 'description' => $c->description ?? '',
                 'qty' => $c->qty ?? 0,

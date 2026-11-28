@@ -64,14 +64,14 @@
             const hh = this.selH !== null ? String(this.selH).padStart(2,'0') : '00';
             const mm = this.selM !== null ? String(this.selM).padStart(2,'0') : '00';
             this.value = this.dateVal + 'T' + hh + ':' + mm;
-            this.$dispatch('change');
+            this.$nextTick(() => this.$dispatch('change'));
         },
 
         clear() {
             this.value = ''; this.dateVal = '';
             this.selH = null; this.selM = null;
             this.open = false;
-            this.$dispatch('change');
+            this.$nextTick(() => this.$dispatch('change'));
         },
 
         get timeLabel() {
@@ -89,7 +89,7 @@
         {{-- Date – native input (no AM/PM issue with date) --}}
         <input type="date"
                x-model="dateVal"
-               @change="onDateChange()"
+               @change.stop="onDateChange()"
                class="flex-1 min-w-0 text-sm px-2.5 py-1.5
                       bg-white dark:bg-gray-800
                       border border-gray-200 dark:border-gray-700

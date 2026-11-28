@@ -265,39 +265,31 @@
                                 <th class="px-4 py-3 text-left">Description</th>
                                 <th class="px-4 py-3 text-right">Qty</th>
                                 <th class="px-4 py-3 text-right">Rate</th>
-                                <th class="px-4 py-3 text-right">Est. Cost</th>
+                                <th class="px-4 py-3 text-right">Amount</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800 border-b border-gray-100 dark:border-gray-800">
-                            @php
-                                $totalCost = 0;
-                            @endphp
-                            @if($manifest->costEstimates->count() > 0)
-                                @foreach($manifest->costEstimates as $estimate)
-                                    @php $totalCost += $estimate->est_cost; @endphp
-                                    <tr>
-                                        <td class="px-4 py-4">
-                                            <div class="text-gray-900 dark:text-white font-black">{{ $estimate->description ?: ucfirst($estimate->type) }}</div>
-                                            @if($estimate->note)
-                                                <div class="text-[10px] text-gray-400 font-bold uppercase">{{ $estimate->note }}</div>
-                                            @endif
-                                        </td>
-                                        <td class="px-4 py-4 text-right text-gray-600 dark:text-gray-400 font-medium">{{ $estimate->qty }}</td>
-                                        <td class="px-4 py-4 text-right text-gray-600 dark:text-gray-400 font-medium">${{ number_format($estimate->rate, 2) }}</td>
-                                        <td class="px-4 py-4 text-right text-gray-900 dark:text-white font-black">${{ number_format($estimate->est_cost, 2) }}</td>
-                                    </tr>
-                                @endforeach
-                            @else
+                            @php $lines = app(\App\Services\ManifestService::class)->quotedLines($manifest); @endphp
+                            @forelse($lines as $line)
                                 <tr>
-                                    <td class="px-4 py-8 text-center text-gray-400 italic" colspan="4 text-[10px]">No financials recorded</td>
+                                    <td class="px-4 py-4">
+                                        <div class="text-gray-900 dark:text-white font-black">{{ $line['description'] }}</div>
+                                    </td>
+                                    <td class="px-4 py-4 text-right text-gray-600 dark:text-gray-400 font-medium">{{ $line['qty'] }}</td>
+                                    <td class="px-4 py-4 text-right text-gray-600 dark:text-gray-400 font-medium">${{ number_format($line['rate'], 2) }}</td>
+                                    <td class="px-4 py-4 text-right text-gray-900 dark:text-white font-black">${{ number_format($line['amount'], 2) }}</td>
                                 </tr>
-                            @endif
+                            @empty
+                                <tr>
+                                    <td class="px-4 py-8 text-center text-gray-400 italic" colspan="4">No quoted charges recorded</td>
+                                </tr>
+                            @endforelse
                         </tbody>
                         <tfoot>
                             <tr>
-                                <td colspan="3" class="px-4 py-6 text-right font-black text-gray-500 uppercase tracking-widest text-[10px]">Total Agreed Rate</td>
+                                <td colspan="3" class="px-4 py-6 text-right font-black text-gray-500 uppercase tracking-widest text-[10px]">Total Quoted Amount</td>
                                 <td class="px-4 py-6 text-right">
-                                    <span class="text-2xl font-black text-primary-600">${{ number_format($totalCost, 2) }} CAD</span>
+                                    <span class="text-2xl font-black text-primary-600">${{ number_format($lines->sum('amount'), 2) }} CAD</span>
                                 </td>
                             </tr>
                         </tfoot>

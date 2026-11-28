@@ -12,6 +12,7 @@ use App\Models\OrderStop;
 use App\Models\Stop;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Support\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ManifestService
@@ -75,69 +76,147 @@ class ManifestService
     }
 
     /**
-     * Replace a manifest's cost estimates with the given rows.
+     * Replace a manifest's cost estimates with the rows a screen submitted.
      *
-     * This is the one place carrier cost is stored, whether it was typed on the manifest
-     * or on an order whose stops all sit on this manifest.
+     * A save must delete exactly the lines that screen was showing. Any shown line
+     * that is not deleted gets written a second time.
      *
-     * $orderId scopes both the delete and the new rows to that order alone. A manifest
-     * can carry stops from several orders, and carrier cost is typed per order - without
-     * this, replacing order A's rows here also deleted order B's, because both lived in
-     * the same unscoped list and "replace" meant "replace everything". Pass null only
-     * for a genuinely manifest-wide entry (ManifestController::addCostEstimates, or the
-     * manifest edit screen), which stays its own bucket and is never touched by an
-     * order-scoped replace or vice versa.
+     * With $orderId (order screen): that order's own lines, plus the manifest-wide
+     * ones when $includeShared says the screen was showing those too.
+     *
+     * Without it (manifest screen, which lists every line): everything, with each
+     * row keeping the order it belongs to.
      */
-    public function replaceCostEstimates(Manifest $manifest, array $rows, ?int $orderId = null): void
+    public function replaceCostEstimates(Manifest $manifest, array $rows, ?int $orderId = null, bool $includeShared = false): void
     {
-        DB::transaction(function () use ($manifest, $rows, $orderId) {
-            $manifest->costEstimates()->where('order_id', $orderId)->delete();
+        DB::transaction(function () use ($manifest, $rows, $orderId, $includeShared) {
+            if ($orderId === null) {
+                // A row may only name an order that already has lines on this manifest
+                $known = $manifest->costEstimates()->whereNotNull('order_id')->pluck('order_id')
+                    ->map(fn ($id) => (int) $id)->all();
 
-            $freightSubtotal = $this->extractFreightSubtotal($rows);
+                $groups = collect($rows)->groupBy(function ($row) use ($known) {
+                    $id = (int) ($row['order_id'] ?? 0);
 
-            foreach ($rows as $estimate) {
-                if (empty($estimate['type']) && empty($estimate['description'])) {
-                    continue;
+                    return in_array($id, $known, true) ? $id : 0;
+                });
+
+                $manifest->costEstimates()->delete();
+
+                foreach ($groups as $groupOrderId => $groupRows) {
+                    $this->createCostEstimates($manifest, $groupRows->all(), $groupOrderId ?: null);
                 }
 
-                $type        = (string) ($estimate['type'] ?? 'Miscellaneous');
-                $typeLower   = strtolower($type);
-                $description = (string) ($estimate['description'] ?? '');
-                $qty         = (float) ($estimate['qty'] ?? 0);
-                $rate        = (float) ($estimate['rate'] ?? 0);
-
-                if ($typeLower === 'fuel (surcharge)') {
-                    $percentage     = max(0, min(100, $qty));
-                    $calculatedCost = round($freightSubtotal * ($percentage / 100), 2);
-
-                    $manifest->costEstimates()->create([
-                        'order_id'    => $orderId,
-                        'type'        => $type,
-                        'description' => $description ?: "Fuel Surcharge ({$percentage}%)",
-                        'qty'         => $percentage,
-                        'rate'        => $freightSubtotal,
-                        'est_cost'    => $calculatedCost,
-                    ]);
-                    continue;
-                }
-
-                $estCost = round($qty * $rate, 2);
-                if ($estCost <= 0 && $description === '') {
-                    continue;
-                }
-
-                $manifest->costEstimates()->create([
-                    'order_id'    => $orderId,
-                    'type'        => $type,
-                    'description' => $description,
-                    'qty'         => $qty,
-                    'rate'        => $rate,
-                    'est_cost'    => $estCost,
-                ]);
+                return;
             }
+
+            $manifest->costEstimates()
+                ->where(function ($query) use ($orderId, $includeShared) {
+                    $query->where('order_id', $orderId);
+
+                    if ($includeShared) {
+                        $query->orWhereNull('order_id');
+                    }
+                })
+                ->delete();
+
+            $this->createCostEstimates($manifest, $rows, $orderId);
         });
 
         $manifest->load('costEstimates');
+    }
+
+    /** True when no other order has a stop on this manifest. */
+    public function carriesOnlyOrder(Manifest $manifest, int $orderId): bool
+    {
+        return OrderStop::where('manifest_id', $manifest->id)
+            ->where('order_id', '!=', $orderId)
+            ->doesntExist();
+    }
+
+    /** The cost lines the order screen shows, and may edit, on this manifest. */
+    public function costEstimatesForOrder(Manifest $manifest, int $orderId): Collection
+    {
+        $includeShared = $this->carriesOnlyOrder($manifest, $orderId);
+
+        return $manifest->costEstimates()->orderBy('id')->get()
+            ->filter(fn ($line) => (int) $line->order_id === $orderId || ($includeShared && $line->order_id === null))
+            ->values();
+    }
+
+    private function createCostEstimates(Manifest $manifest, array $rows, ?int $orderId): void
+    {
+        $freightSubtotal = $this->extractFreightSubtotal($rows);
+
+        foreach ($rows as $estimate) {
+            if (empty($estimate['type']) && empty($estimate['description'])) {
+                continue;
+            }
+
+            $type = (string) ($estimate['type'] ?? 'Miscellaneous');
+            $description = (string) ($estimate['description'] ?? '');
+            $qty = (float) ($estimate['qty'] ?? 0);
+            $rate = (float) ($estimate['rate'] ?? 0);
+
+            if (strtolower($type) === 'fuel (surcharge)') {
+                $percentage = max(0, min(100, $qty));
+
+                $manifest->costEstimates()->create([
+                    'order_id' => $orderId,
+                    'type' => $type,
+                    'description' => $description ?: "Fuel Surcharge ({$percentage}%)",
+                    'qty' => $percentage,
+                    'rate' => $freightSubtotal,
+                    'est_cost' => round($freightSubtotal * ($percentage / 100), 2),
+                ]);
+
+                continue;
+            }
+
+            $estCost = round($qty * $rate, 2);
+            if ($estCost <= 0 && $description === '') {
+                continue;
+            }
+
+            $manifest->costEstimates()->create([
+                'order_id' => $orderId,
+                'type' => $type,
+                'description' => $description,
+                'qty' => $qty,
+                'rate' => $rate,
+                'est_cost' => $estCost,
+            ]);
+        }
+    }
+
+    /**
+     * The customer quote lines to print on this manifest's rate confirmation.
+     *
+     * An order split across manifests is counted by the share of its stops that sit
+     * here, the same way financialSummary counts its revenue.
+     */
+    public function quotedLines(Manifest $manifest): Collection
+    {
+        $manifest->loadMissing(['orderStops.order.stops', 'orderStops.order.quote.costs']);
+
+        return $manifest->orderStops->pluck('order')->filter()->unique('id')->values()
+            ->flatMap(function (Order $order) use ($manifest) {
+                $stopsHere = $manifest->orderStops->where('order_id', $order->id)->count();
+                $share = $stopsHere / max(1, $order->stops->count());
+                $part = $share < 1 ? " ({$stopsHere} of {$order->stops->count()} legs)" : '';
+
+                return ($order->quote?->costs ?? collect())
+                    ->where('category', 'customer')
+                    ->filter(fn ($line) => (float) $line->cost > 0)
+                    ->map(fn ($line) => [
+                        'description' => ($line->description ?: $line->type).' - '.$order->order_number.$part,
+                        'qty' => (float) $line->qty,
+                        'rate' => (float) $line->rate,
+                        'amount' => round((float) $line->cost * $share, 2),
+                    ])
+                    ->values();
+            })
+            ->values();
     }
 
     /**

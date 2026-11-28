@@ -10,14 +10,17 @@
       Row 2+ (idx≥2) → Miscellaneous — has copy + delete buttons
 --}}
 
-<div x-cloak x-show="showProcessModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+<div x-cloak x-show="showProcessModal" class="fixed inset-0 z-50 flex items-center justify-center p-4"
+     x-effect="document.body.classList.toggle('overflow-hidden', showProcessModal)"
+     @keydown.window="guardQuoteKeys($event)"
+     @wheel="if ($event.target.type === 'number') $event.target.blur()">
 
     {{-- Backdrop --}}
     <div x-show="showProcessModal"
          x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
          x-transition:leave="ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
          class="absolute inset-0 bg-slate-900/70 backdrop-blur-sm dark:bg-black/80"
-         @click="showProcessModal = false"></div>
+         @click="closeQuoteModal()"></div>
 
     {{-- Modal Panel --}}
     <div x-show="showProcessModal"
@@ -53,7 +56,7 @@
                               x-text="calculateMargin() + '%'"></span>
                     </div>
                 </div>
-                <button @click="showProcessModal = false"
+                <button @click="closeQuoteModal()"
                         class="w-7 h-7 flex items-center justify-center rounded-lg transition-colors
                                text-slate-400 hover:text-slate-700 hover:bg-slate-100
                                dark:text-slate-500 dark:hover:text-slate-200 dark:hover:bg-slate-700/60">
@@ -67,6 +70,7 @@
         {{-- ════════════════════ SUB-HEADER ════════════════════ --}}
         <div class="px-5 py-3 shrink-0 flex items-center gap-4 flex-wrap
                     bg-slate-50 dark:bg-slate-800/30 border-b border-slate-200 dark:border-slate-700/60">
+            <fieldset @disabled($quoteLocked) class="contents">
             <div class="flex items-center gap-2">
                 <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 whitespace-nowrap">Service</label>
                 <select x-model="quote.service_id"
@@ -93,6 +97,7 @@
                               bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200
                               focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 shadow-sm">
             </div>
+            </fieldset>
             <div class="flex items-center gap-2 ml-auto">
                 <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 whitespace-nowrap">Mass Manifest</label>
                 <select x-model="massManifestId"
@@ -123,7 +128,13 @@
         </div>
 
         {{-- ════════════════════ MAIN BODY ════════════════════ --}}
-        <div class="flex-1 overflow-y-auto bg-slate-50 dark:bg-slate-900/30">
+        <div class="flex-1 overflow-y-auto overscroll-contain bg-slate-50 dark:bg-slate-900/30">
+            @if($quoteLocked)
+                <p class="px-5 py-2 text-[11px] font-semibold text-amber-700 bg-amber-50 border-b border-amber-200 dark:bg-amber-900/20 dark:text-amber-300 dark:border-amber-900/40">
+                    This order is booked, so its prices are locked. {{ $order->status === 'booked' ? 'Use Revert to Quoted to change them.' : '' }} Manifests can still be assigned.
+                </p>
+            @endif
+            <fieldset @disabled($quoteLocked) class="contents">
             <div class="grid grid-cols-2 min-h-full divide-x divide-slate-200 dark:divide-slate-700/50">
 
                 {{-- ═══════════════════════════════════════════════
@@ -186,7 +197,7 @@
                                             </template>
                                             <template x-if="idx === 1">
                                                 <select x-model="row.type"
-                                                        @change="normalizeQuoteRows(quote.carrier_rows)"
+                                                        @change="row.description = row.type; normalizeQuoteRows(quote.carrier_rows)"
                                                         class="w-full text-[10px] py-1 px-1.5 rounded-md border border-slate-200 dark:border-slate-600/40
                                                                bg-white dark:bg-slate-800/60 text-slate-700 dark:text-slate-200
                                                                focus:ring-2 focus:ring-orange-400 focus:border-orange-400">
@@ -225,7 +236,7 @@
                                                        class="w-full text-[10px] py-1 px-1.5 rounded-md text-center border border-slate-200 dark:border-slate-600/40
                                                               bg-white dark:bg-slate-800/60 text-slate-700 dark:text-slate-200
                                                               focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
-                                                       :placeholder="(row.type === 'Fuel (surcharge)' && idx === 1) ? '%' : '1'">
+                                                       :placeholder="(row.type === 'Fuel (surcharge)' && idx === 1) ? '%' : '0'">
                                                 <template x-if="row.type === 'Fuel (surcharge)' && idx === 1">
                                                     <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] font-bold text-orange-400 pointer-events-none select-none">%</span>
                                                 </template>
@@ -436,7 +447,7 @@
                                             </template>
                                             <template x-if="idx === 1">
                                                 <select x-model="row.type"
-                                                        @change="normalizeQuoteRows(quote.customer_rows)"
+                                                        @change="row.description = row.type; normalizeQuoteRows(quote.customer_rows)"
                                                         class="w-full text-[10px] py-1 px-1.5 rounded-md
                                                                border border-slate-200 dark:border-slate-600/40
                                                                bg-white dark:bg-slate-800/60 text-slate-700 dark:text-slate-200
@@ -478,7 +489,7 @@
                                                               border border-slate-200 dark:border-slate-600/40
                                                               bg-white dark:bg-slate-800/60 text-slate-700 dark:text-slate-200
                                                               focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400"
-                                                       :placeholder="(row.type === 'Fuel (surcharge)' && idx === 1) ? '%' : '1'">
+                                                       :placeholder="(row.type === 'Fuel (surcharge)' && idx === 1) ? '%' : '0'">
                                                 <template x-if="row.type === 'Fuel (surcharge)' && idx === 1">
                                                     <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] font-bold text-indigo-400 pointer-events-none select-none">%</span>
                                                 </template>
@@ -555,6 +566,7 @@
                 </div>
 
             </div>{{-- END grid --}}
+            </fieldset>
 
             {{-- ════════════════════ MANIFEST STRIP ════════════════════ --}}
             <div class="border-t border-slate-200 dark:border-slate-700/50 bg-white dark:bg-slate-800/20 px-4 py-2.5">
@@ -602,7 +614,7 @@
                 <!-- Rows 1 &amp; 2 are fixed (Freight + Fuel). "Add Line Item" appends a Miscellaneous row with copy &amp; delete. -->
             </p>
             <div class="flex items-center gap-2">
-                <button type="button" @click="showProcessModal = false"
+                <button type="button" @click="closeQuoteModal()"
                         class="px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all shadow-sm
                                text-slate-500 bg-white border border-slate-300 hover:bg-slate-50 hover:text-slate-700
                                dark:text-slate-400 dark:bg-transparent dark:border-slate-600/60 dark:hover:bg-slate-700/40 dark:hover:text-slate-200">
@@ -623,7 +635,7 @@
                     <svg x-show="!submitting" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
                     </svg>
-                    Publish Quote
+                    {{ $quoteLocked ? 'Save Manifest' : 'Publish Quote' }}
                 </button>
             </div>
         </div>

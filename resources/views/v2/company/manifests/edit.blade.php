@@ -510,6 +510,7 @@ function costEstimates(initialData, initialRevenue = 0) {
     }
 
     let mappedRows = data.map(row => ({
+        order_id:    row.order_id    || '',
         type:        row.type        || 'Miscellaneous',
         description: row.description || '',
         // Blank instead of 0 so the placeholder shows and typing doesn't append to a zero

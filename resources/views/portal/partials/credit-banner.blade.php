@@ -20,8 +20,7 @@
             <p class="mt-1 text-sm leading-6 text-red-700 dark:text-red-400/90">
                 Your account has used <strong class="font-semibold">${{ number_format($bannerCredit['used'], 2) }}</strong>
                 of its <strong class="font-semibold">${{ number_format($bannerCredit['limit'], 2) }}</strong> credit limit,
-                so new orders cannot be submitted at the moment. You can still prepare orders and save them as drafts —
-                they will be ready to send as soon as credit is available.
+                so new orders cannot be created or submitted at the moment.
             </p>
 
             <div class="mt-3 flex flex-wrap items-center gap-2">

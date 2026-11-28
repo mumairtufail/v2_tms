@@ -46,6 +46,7 @@
         $statusClass = $statusClasses[$order->status] ?? 'bg-gray-100 text-gray-700 border-gray-300';
         $statusLabel = \App\Enums\OrderStatus::tryFrom((string) $order->status)?->label() ?? ucfirst(str_replace('_', ' ', $order->status));
         $canChangeBooking = !$isPortal && auth()->user()->hasPermission('orders', 'update');
+        $quoteLocked = !$isPortal && \App\Enums\OrderStatus::isPastBooking($order->status);
     @endphp
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
@@ -84,7 +85,8 @@
                 </x-secondary-button>
             @endunless
             @if($canChangeBooking && $order->status === 'quoted')
-                <form method="POST" action="{{ route('v2.orders.book', ['company' => $company->slug, 'order' => $order->id]) }}">
+                <form method="POST" action="{{ route('v2.orders.book', ['company' => $company->slug, 'order' => $order->id]) }}"
+                    @submit="if (unsaved && !confirm('This order has unsaved changes. Booking now will discard them. Continue?')) $event.preventDefault()">
                     @csrf
                     <x-secondary-button type="submit">Mark as Booked</x-secondary-button>
                 </form>
@@ -100,8 +102,11 @@
                 </span>
                 Save as Draft
             </x-secondary-button>
+            @unless($isPortal)
+                <x-secondary-button x-show="!isDraftOrder()" @click="saveChanges()" type="button">Save changes</x-secondary-button>
+            @endunless
             <x-primary-button @click="primaryAction()" type="button">
-                <span x-text="isPortal ? 'Submit Order' : (isDraftOrder() ? 'Save & Submit' : (orderStatus === 'new' ? 'Submit to Quote' : 'Update Quote / Manifest'))"></span>
+                <span x-text="isPortal ? 'Submit Order' : (isDraftOrder() ? 'Save & Submit' : (orderStatus === 'new' ? 'Submit to Quote' : '{{ $quoteLocked ? 'Update Manifest' : 'Update Quote / Manifest' }}'))"></span>
             </x-primary-button>
         </div>
     </div>
@@ -111,7 +116,7 @@
     @endunless
 
     {{-- 4. Main Form --}}
-    <form id="orderForm" action="{{ $orderUpdateRoute }}" method="POST" @submit.prevent>
+    <form id="orderForm" action="{{ $orderUpdateRoute }}" method="POST" @submit.prevent @input="unsaved = true" @change="unsaved = true">
         @csrf
         @unless($isUnsaved)
             @method('PATCH')
@@ -785,6 +790,8 @@ function orderForm() {
         saving: false,
         submitting: false,
         showProcessModal: false,
+        unsaved: false,
+        _quoteSnapshot: null,
         showContactBookModal: false,
         contactBookCandidates: [],
         contactBookPayload: '[]',
@@ -839,6 +846,14 @@ function orderForm() {
                 manifest_id: stop.manifest_id ? String(stop.manifest_id) : '',
                 special_instructions: stop.special_instructions ?? '',
             }));
+
+            this.stops.forEach(stop => {
+                const blankZero = (target, field) => {
+                    if (target && target[field] !== '' && Number(target[field]) === 0) target[field] = '';
+                };
+                blankZero(stop.billing, 'declared_value');
+                (stop.commodities || []).forEach(c => ['pcs', 'weight', 'lf', 'cube'].forEach(f => blankZero(c, f)));
+            });
 
             // point_to_point allows only one leg: collapse origin (first shipper)
             // and destination (last consignee) into a single stop, dropping any
@@ -1076,8 +1091,9 @@ function orderForm() {
                 }
             }
 
-            // Validate dates in real-time and refresh banner
-            this.validateStopDates(stop);
+            // Validate dates in real-time and refresh banner. All stops, because
+            // one leg's delivery limits the next leg's pickup.
+            this.stops.forEach(s => this.validateStopDates(s));
             // Rebuild banner errors from all stops so banner stays accurate
             const errs = [];
             this.stops.forEach((s, i) => {
@@ -1128,6 +1144,17 @@ function orderForm() {
             // Requested End must be >= Ready End
             if (readyEnd && reqEnd && reqEnd < readyEnd) {
                 stop._requestedEndError = stop._requestedEndError || 'Delivery end cannot be before the pickup end date.';
+            }
+
+            // Shuttle loop: a leg cannot be picked up before the previous one is delivered
+            const index = this.stops.findIndex(s => s.uid === stop.uid);
+            if (this.orderType === 'sequence' && index > 0 && readyStart) {
+                const previous = this.stops[index - 1].consignee;
+                const delivered = this.parseDateValue(previous.requested_start_at_picker || previous.requested_start_at)
+                    || this.parseDateValue(previous.requested_end_at_picker || previous.requested_end_at);
+                if (delivered && readyStart < delivered) {
+                    stop._readyEndError = 'Pickup cannot be before the previous leg is delivered.';
+                }
             }
         },
 
@@ -1200,7 +1227,7 @@ function orderForm() {
                 _readyEndError: '',
                 _requestedStartError: '',
                 _requestedEndError: '',
-                billing: { customs_broker: '', port_of_entry: '', container_number: this.topContainerNumber || '', declared_value: 0, currency: 'USD', ref_number: '', customer_po_number: '' },
+                billing: { customs_broker: '', port_of_entry: '', container_number: this.topContainerNumber || '', declared_value: '', currency: 'USD', ref_number: '', customer_po_number: '' },
                 commodities: [this.newCommodity()],
                 accessorials: []
             });
@@ -1554,7 +1581,53 @@ freightSubtotal(rows) {
                 this.revealFormErrors();
                 return;
             }
+            // Kept until the popup is cancelled, so a failed publish can be retried as typed
+            if (!this._quoteSnapshot) {
+                this._quoteSnapshot = JSON.stringify({
+                    quote: this.quote,
+                    manifests: this.stops.map(s => s.manifest_id),
+                    mass: this.massManifestId,
+                });
+            }
             this.showProcessModal = true;
+        },
+
+        closeQuoteModal() {
+            if (this._quoteSnapshot) {
+                const saved = JSON.parse(this._quoteSnapshot);
+                this.quote = saved.quote;
+                this.stops.forEach((stop, i) => { stop.manifest_id = saved.manifests[i] ?? ''; });
+                this.massManifestId = saved.mass;
+                this._quoteSnapshot = null;
+            }
+            this.showProcessModal = false;
+        },
+
+        // With Num Lock off the number pad sends arrow and page keys. Stop them
+        // scrolling the page behind the popup or stepping a number box.
+        guardQuoteKeys(event) {
+            if (!this.showProcessModal) return;
+            if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) return;
+
+            const el = event.target;
+            if (el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') return;
+            if (el.tagName === 'INPUT') {
+                if (el.type === 'number' && !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) event.preventDefault();
+                return;
+            }
+            event.preventDefault();
+        },
+
+        saveChanges() {
+            if (!this.checkOrderBeforeSubmit()) {
+                this.revealFormErrors();
+                return;
+            }
+            this.submissionMode = 'update';
+            this.requestSubmit(() => {
+                this.flushFormInputs();
+                document.getElementById('orderForm').submit();
+            });
         },
 
         async submitQuote() {

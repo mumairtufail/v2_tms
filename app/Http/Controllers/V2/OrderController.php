@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Order;
 use App\Models\Customer;
 use App\Services\ActivityLogListingService;
+use App\Services\CustomerCreditService;
 use App\Services\OrderFormDataBuilder;
 use App\Services\OrderService;
 use App\Services\OrderUpdateService;
@@ -69,6 +70,12 @@ class OrderController extends Controller
             'customer_id' => 'required|exists:customers,id',
             'order_type' => 'required|in:point_to_point,single_shipper,single_consignee,sequence',
         ]);
+
+        if (app(CustomerCreditService::class)->isOverLimit(Customer::find($request->customer_id))) {
+            Toast::error('This customer has reached the credit limit, so a new order cannot be created.');
+
+            return back();
+        }
 
         $order = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $company) {
             $customer = Customer::findOrFail($request->customer_id);
@@ -138,6 +145,13 @@ class OrderController extends Controller
 
         if ($order->status !== \App\Enums\OrderStatus::Quoted->value) {
             Toast::error('Only quoted orders can be marked as booked.');
+            return back();
+        }
+
+        $total = (float) ($order->quote?->costs->where('category', 'customer')->sum('cost') ?? 0);
+        if ($message = app(CustomerCreditService::class)->exceededMessage($order, $total)) {
+            Toast::error($message);
+
             return back();
         }
 

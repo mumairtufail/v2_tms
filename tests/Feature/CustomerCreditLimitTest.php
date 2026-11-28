@@ -166,8 +166,7 @@ class CustomerCreditLimitTest extends TestCase
         $this->actingAs($contact, 'customer')->get($dashboard)
             ->assertOk()
             ->assertSee('Credit limit reached')
-            ->assertSee('cannot be submitted at the moment')
-            ->assertSee('save them as drafts');
+            ->assertSee('cannot be created or submitted at the moment');
     }
 
     public function test_customer_without_a_limit_is_never_over(): void

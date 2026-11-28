@@ -6,10 +6,11 @@
         'zoho'     => 'bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400',
         'sendgrid' => 'bg-sky-50 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400',
         'mailgun'  => 'bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400',
+        'mailtrap' => 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400',
         'ses'      => 'bg-orange-50 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400',
         'custom'   => 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400',
     ];
-    $badgeInitials = ['gmail' => 'G', 'outlook' => 'O', 'yahoo' => 'Y', 'zoho' => 'Z', 'sendgrid' => 'SG', 'mailgun' => 'MG', 'ses' => 'SES'];
+    $badgeInitials = ['gmail' => 'G', 'outlook' => 'O', 'yahoo' => 'Y', 'zoho' => 'Z', 'sendgrid' => 'SG', 'mailgun' => 'MG', 'mailtrap' => 'MT', 'ses' => 'SES'];
     $badgeKey = array_key_exists($provider ?? '', $badgeColors) ? $provider : 'custom';
     $badgeSize = ($size ?? 'md') === 'lg' ? 'h-11 w-11 rounded-xl text-sm' : 'h-9 w-9 rounded-lg text-xs';
 @endphp

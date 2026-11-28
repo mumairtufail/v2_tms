@@ -223,7 +223,7 @@ class MailService
         $meta = $setting->providerMeta();
 
         if (Str::contains($lower, ['535', '534', 'authenticat', 'username and password not accepted', 'invalid credentials', 'failed to authenticate'])) {
-            $hint = in_array($meta['password_label'], ['App password', 'API key'], true)
+            $hint = in_array($meta['password_label'], ['App password', 'API key', 'API token'], true)
                 ? " {$meta['label']} requires an {$meta['password_label']} here, not your normal login password."
                 : ' Double-check the email address and password.';
 
