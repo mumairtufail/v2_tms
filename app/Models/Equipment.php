@@ -8,6 +8,13 @@ use App\Models\Traits\HasActivityLog;
 
 class Equipment extends Model
 {
+    use \App\Models\Traits\HasActiveState;
+
+    public function activeModule(): string
+    {
+        return 'equipment';
+    }
+
     use HasFactory, HasActivityLog;
 
     protected string $activityLabel = 'equipment';

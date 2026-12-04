@@ -11,6 +11,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <x-page-header title="Manifests" description="Manage your shipping manifests" />
         <div class="flex items-center gap-3">
+            {{-- Delete removed: records are made inactive instead.
             @if(auth()->user()->hasPermission('manifests', 'delete'))
             <template x-if="selected.length > 0">
                 <form id="bulk-delete-form" action="{{ route('v2.manifests.bulk-destroy', $company->slug) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete ' + selected.length + ' manifest(s)? This action cannot be undone.');">
@@ -25,6 +26,7 @@
                 </form>
             </template>
             @endif
+            --}}
             @if(auth()->user()->hasPermission('manifests', 'create'))
             <button @click="$dispatch('open-modal', 'create-manifest-modal')" class="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
@@ -59,6 +61,7 @@
         </form>
     </div>
     
+    <x-inactive-switch />
     <x-filter-tags :filters="['search', 'status']" />
 
     <!-- Table -->
@@ -140,6 +143,7 @@
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                     </a>
                                     @endif
+                                    {{-- Delete removed: records are made inactive instead.
                                     @if(auth()->user()->hasPermission('manifests', 'delete'))
                                     <form action="{{ route('v2.manifests.destroy', ['company' => $company->slug, 'manifest' => $manifest->id]) }}" method="POST" onsubmit="return confirm('Are you sure?');">
                                         @csrf
@@ -149,6 +153,8 @@
                                         </button>
                                     </form>
                                     @endif
+                                    --}}
+                                    <x-active-toggle type="manifests" :record="$manifest" />
                                 </div>
                             </td>
                         </tr>

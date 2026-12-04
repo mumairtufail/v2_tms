@@ -158,5 +158,5 @@
     </div>
 </div>
 
-@include('v2.settings.smtp.partials.delete-modal', ['setting' => $setting])
+{{-- Delete removed: delete-modal is no longer included --}}
 @endsection

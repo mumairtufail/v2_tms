@@ -36,6 +36,7 @@ class OrderController extends Controller
     public function index(Request $request, Company $company)
     {
         $query = Order::where('company_id', $company->id)
+            ->where('is_active', ! request()->boolean('inactive'))
             ->with(['customer', 'stops', 'manifest', 'quote.costs']);
 
         // Search
@@ -67,7 +68,7 @@ class OrderController extends Controller
     public function store(Request $request, Company $company)
     {
         $request->validate([
-            'customer_id' => 'required|exists:customers,id',
+            'customer_id' => ['required', \Illuminate\Validation\Rule::exists('customers', 'id')->where('company_id', $company->id)->where('is_active', true)],
             'order_type' => 'required|in:point_to_point,single_shipper,single_consignee,sequence',
         ]);
 
@@ -243,6 +244,7 @@ class OrderController extends Controller
         $search = $request->query('q');
         $customers = Customer::where('company_id', $company->id)
             ->where('name', 'LIKE', "%{$search}%")
+            ->where('is_active', true)
             ->limit(10)
             ->get(['id', 'name', 'address', 'city', 'state', 'postal_code']);
 

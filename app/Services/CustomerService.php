@@ -45,6 +45,7 @@ class CustomerService
                 }
             })
             ->where('is_deleted', false)
+            ->when(! isset($filters['status']), fn ($q) => $q->where('is_active', ! request()->boolean('inactive')))
             ->withExists(['portalContacts as has_portal_access'])
             ->withCount('orders')
             ->orderBy($sort, $direction)

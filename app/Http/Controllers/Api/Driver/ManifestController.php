@@ -35,7 +35,7 @@ class ManifestController extends Controller
         $manifest->load(['directOrders.customer', 'directOrders.stops', 'orders.customer', 'orders.stops']);
         $manifest->setRelation(
             'orders',
-            $manifest->directOrders->merge($manifest->orders)->unique('id')->values()
+            $manifest->directOrders->merge($manifest->orders)->unique('id')->reject->isInactive()->values()
         );
 
         return new DriverManifestResource($manifest);
@@ -135,7 +135,7 @@ class ManifestController extends Controller
         $manifest->load(['directOrders.customer', 'directOrders.stops', 'orders.customer', 'orders.stops']);
         $manifest->setRelation(
             'orders',
-            $manifest->directOrders->merge($manifest->orders)->unique('id')->values()
+            $manifest->directOrders->merge($manifest->orders)->unique('id')->reject->isInactive()->values()
         );
 
         return new DriverManifestResource($manifest);
@@ -155,6 +155,7 @@ class ManifestController extends Controller
     private function driverManifests(Request $request)
     {
         return Manifest::query()
+            ->where('manifests.is_active', true)
             ->whereHas('drivers', fn ($q) => $q->where('users.id', $request->user()->id));
     }
 

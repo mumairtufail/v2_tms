@@ -670,6 +670,10 @@ class OrderUpdateService
             if ($readyStart && $deliveryStart && $deliveryStart < $readyStart) {
                 $messages[] = $label.'Delivery start cannot be before the pickup start date.';
             }
+            $deliveryWindowReversed = $deliveryStart && $deliveryEnd && $deliveryEnd < $deliveryStart;
+            if (! $deliveryWindowReversed && $readyEnd && $deliveryEnd && $deliveryEnd < $readyEnd) {
+                $messages[] = $label.'Delivery end cannot be before the pickup end date.';
+            }
             // Shuttle loop legs are chained: the next one cannot start before this one arrives
             if ($orderType === 'sequence' && $previousDelivery && $readyStart && $readyStart < $previousDelivery) {
                 $messages[] = $label.'Pickup cannot be before the previous leg is delivered.';

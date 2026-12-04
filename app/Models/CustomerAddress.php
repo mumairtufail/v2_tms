@@ -11,6 +11,13 @@ use App\Models\Traits\HasActivityLog;
 
 class CustomerAddress extends Model
 {
+    use \App\Models\Traits\HasActiveState;
+
+    public function activeModule(): string
+    {
+        return 'customers';
+    }
+
     use BelongsToCompany, SoftDeletes, HasActivityLog;
 
     protected string $activityLabel = 'customer address';

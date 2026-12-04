@@ -183,7 +183,7 @@
                             'Reference' => $order->ref_number,
                             'PO number' => $order->customer_po_number,
                             'Container' => $order->container_number,
-                            'Manifest' => $order->manifests->pluck('code')->filter()->implode(', ') ?: null,
+                            'Manifest' => $order->manifests->reject->isInactive()->pluck('code')->filter()->implode(', ') ?: null,
                         ]);
                     @endphp
                     @forelse($details as $label => $value)

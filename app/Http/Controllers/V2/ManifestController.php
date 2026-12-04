@@ -100,6 +100,8 @@ class ManifestController extends Controller
             'costEstimates',
         ]);
 
+        $this->hideInactiveOrders($manifest);
+
         $financials = $this->manifestService->financialSummary($manifest);
 
         $drivers = \App\Models\User::where('company_id', $company->id)
@@ -109,11 +111,12 @@ class ManifestController extends Controller
             ->get();
 
         $carriers = \App\Models\Carrier::where('company_id', $company->id)
-            ->where('is_active', true)
+            ->selectable($manifest->carriers->pluck('id'))
             ->get();
 
         $equipment = \App\Models\Equipment::where('company_id', $company->id)
             ->where('status', 'Available')
+            ->where('is_active', true)
             ->get();
 
         return view('v2.company.manifests.edit', compact('company', 'manifest', 'drivers', 'carriers', 'equipment', 'financials'));
@@ -264,6 +267,9 @@ class ManifestController extends Controller
     {
         $driverIds = array_map('intval', $request->input('driver_ids', []));
         $previousDriverIds = $manifest->drivers()->pluck('users.id')->map(fn ($id) => (int) $id)->all();
+        abort_if(\App\Models\User::whereIn('id', array_diff($driverIds, $previousDriverIds))
+            ->where(fn ($q) => $q->where('is_active', false)->orWhere('status', 'inactive'))
+            ->exists(), 422, 'An inactive driver cannot be assigned.');
         $manifest->drivers()->sync($driverIds);
 
         $notifications = app(\App\Services\NotificationService::class);
@@ -288,6 +294,7 @@ class ManifestController extends Controller
         $assignedEquipmentIds = $manifest->equipments->pluck('id');
 
         $allEquipment = \App\Models\Equipment::where('company_id', $company->id)
+            ->selectable($assignedEquipmentIds)
             ->where(function ($query) use ($assignedEquipmentIds) {
                 $query->where('status', 'Available')
                     ->orWhereIn('id', $assignedEquipmentIds);
@@ -308,6 +315,12 @@ class ManifestController extends Controller
         ]);
     }
 
+    /** Inactive orders are left off the manifest page and its documents. */
+    protected function hideInactiveOrders(Manifest $manifest): void
+    {
+        $manifest->setRelation('orderStops', $manifest->orderStops->reject(fn ($stop) => (bool) $stop->order?->isInactive())->values());
+    }
+
     /**
      * Download the Rate Confirmation PDF for the manifest.
      */
@@ -320,6 +333,7 @@ class ManifestController extends Controller
             'orderStops.order.customer',
             'orderStops.commodities',
         ]);
+        $this->hideInactiveOrders($manifest);
 
         $pdf = Pdf::loadView('v2.company.manifests.pdf.rate-confirmation', [
             'manifest' => $manifest,
@@ -343,6 +357,9 @@ class ManifestController extends Controller
 
     public function syncEquipment(Request $request, Company $company, Manifest $manifest)
     {
+        abort_if(\App\Models\Equipment::whereIn('id', array_diff((array) $request->input('equipment_ids', []), $manifest->equipments->pluck('id')->all()))
+            ->where('is_active', false)->exists(), 422, 'Inactive equipment cannot be assigned.');
+
         $equipmentIds = collect($request->input('equipment_ids', []))->map(fn ($id) => (int) $id);
         $previouslyAssigned = $manifest->equipments()->pluck('equipment.id');
 
@@ -377,7 +394,7 @@ class ManifestController extends Controller
     public function availableCarriers(Company $company, Manifest $manifest)
     {
         $allCarriers = \App\Models\Carrier::where('company_id', $company->id)
-            ->where('is_active', true)
+            ->selectable($manifest->carriers->pluck('id'))
             ->get(['id', 'carrier_name', 'dot_id', 'docket_number']);
         
         $assigned = $manifest->carriers->map(function($carrier) {
@@ -397,6 +414,8 @@ class ManifestController extends Controller
     public function syncCarriers(Request $request, Company $company, Manifest $manifest)
     {
         $carrierIds = $request->input('carrier_ids', []);
+        abort_if(\App\Models\Carrier::whereIn('id', array_diff($carrierIds, $manifest->carriers->pluck('id')->all()))
+            ->where('is_active', false)->exists(), 422, 'An inactive carrier cannot be assigned.');
         $manifest->carriers()->sync($carrierIds);
         Toast::success(count($carrierIds) . ' carrier(s) assigned successfully.');
 

@@ -17,23 +17,23 @@ class DashboardController extends Controller
         $since = Carbon::now()->subDays(30);
 
         $stats = [
-            'orders' => Order::where('company_id', $company->id)->count(),
-            'orders_live' => Order::where('company_id', $company->id)
+            'orders' => Order::where('company_id', $company->id)->where('is_active', true)->count(),
+            'orders_live' => Order::where('company_id', $company->id)->where('is_active', true)
                 ->whereIn('status', ['booked', 'warehousing', 'picked_up', 'in_transit'])
                 ->count(),
-            'orders_new' => Order::where('company_id', $company->id)->where('created_at', '>=', $since)->count(),
+            'orders_new' => Order::where('company_id', $company->id)->where('is_active', true)->where('created_at', '>=', $since)->count(),
 
             'customers' => Customer::where('company_id', $company->id)->where('is_deleted', false)->count(),
 
-            'manifests' => Manifest::where('company_id', $company->id)->count(),
-            'manifests_open' => Manifest::where('company_id', $company->id)
+            'manifests' => Manifest::where('company_id', $company->id)->where('is_active', true)->count(),
+            'manifests_open' => Manifest::where('company_id', $company->id)->where('is_active', true)
                 ->whereIn('status', ['pending', 'dispatched', 'in_transit'])
                 ->count(),
 
             'carriers' => Carrier::where('company_id', $company->id)->where('is_active', true)->count(),
         ];
 
-        $recentOrders = Order::where('company_id', $company->id)
+        $recentOrders = Order::where('company_id', $company->id)->where('is_active', true)
             ->with('customer')
             ->latest()
             ->take(10)

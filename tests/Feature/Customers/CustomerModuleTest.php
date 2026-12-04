@@ -141,27 +141,7 @@ class CustomerModuleTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_customer_with_orders_cannot_be_deleted(): void
-    {
-        $customer = $this->makeCustomer();
-        Order::create([
-            'company_id' => $this->company->id,
-            'customer_id' => $customer->id,
-            'order_number' => 'INV-AGI3-1',
-            'order_type' => 'point_to_point',
-            'status' => 'draft',
-        ]);
-
-        $this->actingAs($this->staff)->delete($this->url('v2.customers.destroy', ['customer' => $customer->id]));
-        $this->assertFalse($customer->fresh()->is_deleted);
-
-        $empty = $this->makeCustomer(['name' => 'No Orders Ltd', 'short_code' => 'NOL1']);
-        $this->actingAs($this->staff)->delete($this->url('v2.customers.destroy', ['customer' => $empty->id]))
-            ->assertRedirect($this->url('v2.customers.index'));
-        $this->assertTrue($empty->fresh()->is_deleted);
-    }
-
-    public function test_customer_with_orders_explains_why_and_can_be_marked_inactive(): void
+    public function test_a_customer_with_orders_can_be_made_inactive_and_keeps_them(): void
     {
         $customer = $this->makeCustomer(['name' => 'Apex Freight Solutions Ltd', 'short_code' => 'AFSL']);
         Order::create([
@@ -171,15 +151,6 @@ class CustomerModuleTest extends TestCase
             'order_type' => 'point_to_point',
             'status' => 'draft',
         ]);
-
-        $this->actingAs($this->staff)->get($this->url('v2.customers.index'))
-            ->assertOk()
-            ->assertSee("This customer can't be deleted")
-            ->assertSee('Mark inactive');
-
-        $this->actingAs($this->staff)
-            ->get($this->url('v2.customers.show', ['customer' => $customer->id]))
-            ->assertSee('Mark inactive');
 
         $this->actingAs($this->staff)
             ->patch($this->url('v2.customers.deactivate', ['customer' => $customer->id]), ['return' => 'details'])
@@ -191,7 +162,7 @@ class CustomerModuleTest extends TestCase
         $this->assertSame(1, $customer->orders()->count());
     }
 
-    public function test_billing_address_moves_and_cannot_be_deleted(): void
+    public function test_billing_address_moves_and_cannot_be_deactivated(): void
     {
         $customer = $this->makeCustomer();
         $address = fn (array $overrides = []) => array_merge([
@@ -219,11 +190,11 @@ class CustomerModuleTest extends TestCase
         $this->assertSame('Montpelier', $customer->fresh()->city);
 
         $billing = $customer->billingAddress()->firstOrFail();
-        $this->actingAs($this->staff)->delete($this->url('v2.customers.addresses.destroy', ['customer' => $customer->id, 'address' => $billing->id]));
-        $this->assertNotNull(CustomerAddress::find($billing->id));
+        $this->actingAs($this->staff)->post(route('v2.active.addresses', ['company' => $this->company->slug, 'id' => $billing->id]), ['active' => 0]);
+        $this->assertFalse($billing->fresh()->isInactive());
 
-        $this->actingAs($this->staff)->delete($this->url('v2.customers.addresses.destroy', ['customer' => $customer->id, 'address' => $first->id]));
-        $this->assertSoftDeleted('customer_addresses', ['id' => $first->id]);
+        $this->actingAs($this->staff)->post(route('v2.active.addresses', ['company' => $this->company->slug, 'id' => $first->id]), ['active' => 0]);
+        $this->assertTrue($first->fresh()->isInactive());
     }
 
     public function test_people_with_portal_access_need_a_password_and_can_sign_in(): void

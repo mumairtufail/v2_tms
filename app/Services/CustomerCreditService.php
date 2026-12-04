@@ -35,6 +35,7 @@ class CustomerCreditService
 
         $committed = (float) Order::query()
             ->where('customer_id', $customer->id)
+            ->where('is_active', true)
             ->whereIn('status', self::COMMITTED_STATUSES)
             ->whereNull('quickbooks_invoice_id')
             ->when($excludeOrderId, fn ($query) => $query->where('id', '!=', $excludeOrderId))

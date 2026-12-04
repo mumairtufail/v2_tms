@@ -73,6 +73,7 @@ class User extends Authenticatable
         'remember_token_expires_at' => 'datetime',
         'password' => 'hashed',
         'is_super_admin' => 'boolean',
+        'is_system' => 'boolean',
         'is_deleted' => 'boolean',
         'is_active' => 'boolean',
         'email_notifications' => 'boolean',
@@ -162,6 +163,32 @@ class User extends Authenticatable
         return $this->roles()->where('name', $roleName)->exists();
     }
 
+    /** Whether the user holds the built-in Admin role of their own company. */
+    public function holdsAdminRole(): bool
+    {
+        return $this->roles->contains(
+            fn (Role $role) => (int) $role->company_id === (int) $this->company_id && $role->isProtectedAdmin()
+        );
+    }
+
+    /**
+     * Who may edit, deactivate or delete this account from the company screens.
+     * A system admin (is_system, created by the super admin) is out of reach of
+     * everyone else in the company. Other admins can only be managed by admins.
+     */
+    public function canBeManagedBy(User $actor): bool
+    {
+        if ($actor->is_super_admin || $actor->id === $this->id) {
+            return true;
+        }
+
+        if ($this->is_system) {
+            return false;
+        }
+
+        return ! $this->holdsAdminRole() || $actor->holdsAdminRole();
+    }
+
     public function primaryRoleLabel(): string
     {
         if ($this->is_super_admin) {
@@ -189,7 +216,7 @@ class User extends Authenticatable
         }
 
         // Check through roles
-        foreach ($this->roles as $role) {
+        foreach ($this->roles->reject->isInactive() as $role) {
             $permission = $role->permissions()->where('name', $permissionName)->first();
             if ($permission && $permission->pivot->$action) {
                 return true;

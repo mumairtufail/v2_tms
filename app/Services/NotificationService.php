@@ -74,7 +74,7 @@ class NotificationService
 
         $customer->loadMissing('company');
 
-        $contacts = $customer->contacts()->get();
+        $contacts = $customer->contacts()->where('is_active', true)->get();
         $inApp = 0;
         $emailed = 0;
         $skipped = [];

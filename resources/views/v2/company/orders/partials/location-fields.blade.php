@@ -241,10 +241,18 @@
                     <x-datetime-picker
                         x-model="{{ $loc }}.{{ $prefix === 'shipper' ? 'ready_start_at_picker' : 'requested_start_at_picker' }}"
                         @change="syncStopDateTime(stop, '{{ $prefix }}', 'start')"
+                        x-bind:data-default-time="{{ $loc }}.opening_time"
                         class="flex-1 min-w-0"
                     />
                 </div>
-                @if($prefix === 'consignee')
+                @if($prefix === 'shipper')
+                <div x-show="stop._readyStartError" data-date-error class="{{ $dateErrorClass }}">
+                    <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    </svg>
+                    <span x-text="stop._readyStartError"></span>
+                </div>
+                @else
                 <div x-show="stop._requestedStartError" data-date-error class="{{ $dateErrorClass }}">
                     <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
@@ -259,6 +267,7 @@
                     <x-datetime-picker
                         x-model="{{ $loc }}.{{ $prefix === 'shipper' ? 'ready_end_at_picker' : 'requested_end_at_picker' }}"
                         @change="syncStopDateTime(stop, '{{ $prefix }}', 'end')"
+                        x-bind:data-default-time="{{ $loc }}.closing_time"
                         class="flex-1 min-w-0"
                     />
                 </div>

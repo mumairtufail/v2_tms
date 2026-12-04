@@ -246,14 +246,23 @@
                     <p class="mt-1 text-xs text-gray-500">You cannot change your own status.</p>
                 </div>
             @else
+            @if(isset($user) && $user->holdsAdminRole() && ! auth()->user()->is_super_admin)
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Role</label>
+                <input type="hidden" name="role" value="{{ $user->roles->first()?->id }}">
+                <input type="text" value="{{ $user->primaryRoleLabel() }}" disabled class="w-full px-4 py-2.5 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-300 cursor-not-allowed">
+                <p class="mt-1 text-xs text-gray-500">An Admin's role cannot be changed.</p>
+            </div>
+            @else
             <x-select-input
                 label="Role"
                 name="role"
                 :value="old('role', isset($user) && $user->roles->first() ? $user->roles->first()->id : '')"
-                :options="collect($roles ?? [])->pluck('name', 'id')->toArray()"
+                :options="collect($roles ?? [])->pluck('display_name', 'id')->toArray()"
                 placeholder="Select a role"
                 required
             />
+            @endif
 
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>

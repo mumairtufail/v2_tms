@@ -9,6 +9,13 @@ use App\Models\Traits\HasActivityLog;
 
 class Carrier extends Model
 {
+    use \App\Models\Traits\HasActiveState;
+
+    public function activeModule(): string
+    {
+        return 'carriers';
+    }
+
     use HasFactory, HasActivityLog;
 
     protected string $activityLabel = 'carrier';

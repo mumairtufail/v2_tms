@@ -28,6 +28,7 @@ class CarrierService
                     $query->where('is_active', false);
                 }
             })
+            ->when(! isset($filters['status']), fn ($q) => $q->where('is_active', ! request()->boolean('inactive')))
             ->latest()
             ->paginate($perPage);
     }

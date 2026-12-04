@@ -133,7 +133,7 @@ class SmtpSettingsTest extends TestCase
         $this->assertSame(0, SmtpSetting::forCompany($this->company->id)->active()->count());
     }
 
-    public function test_update_keeps_password_when_left_blank_and_delete_works(): void
+    public function test_update_keeps_password_when_left_blank(): void
     {
         $this->actingAs($this->user)->post(route('v2.settings.smtp.store', $this->company), $this->payload());
         $setting = SmtpSetting::forCompany($this->company->id)->firstOrFail();
@@ -149,11 +149,6 @@ class SmtpSettingsTest extends TestCase
         $setting->refresh();
         $this->assertSame('Renamed', $setting->from_name);
         $this->assertSame('abcdefghijklmnop', $setting->password);
-
-        $this->actingAs($this->user)
-            ->delete(route('v2.settings.smtp.destroy', [$this->company, $setting]))
-            ->assertRedirect(route('v2.settings.smtp.index', $this->company));
-        $this->assertNull($setting->fresh());
     }
 
     public function test_accounts_of_another_company_are_not_reachable(): void
@@ -163,9 +158,6 @@ class SmtpSettingsTest extends TestCase
 
         $this->actingAs($this->user)
             ->get(route('v2.settings.smtp.show', [$this->company, $foreign]))
-            ->assertNotFound();
-        $this->actingAs($this->user)
-            ->delete(route('v2.settings.smtp.destroy', [$this->company, $foreign]))
             ->assertNotFound();
     }
 

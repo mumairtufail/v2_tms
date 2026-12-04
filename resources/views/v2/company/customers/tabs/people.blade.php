@@ -123,8 +123,11 @@
                     <td class="px-4 py-2.5 text-right whitespace-nowrap">
                         @if($canEdit)
                         <button type="button" @click="openPerson({{ $contact->id }})" class="text-xs font-medium text-primary-600 hover:underline">Edit</button>
+                        {{-- Delete removed: records are made inactive instead.
                         <button type="button" @click="askDelete('{{ route('v2.customers.contacts.destroy', ['company' => $company->slug, 'customer' => $customer->id, 'contact' => $contact->id]) }}', @js($contact->name), @js((bool) $contact->portal_access))"
                                 class="ml-3 text-xs font-medium text-gray-400 hover:text-red-600">Remove</button>
+                        --}}
+                        <x-active-toggle type="contacts" :record="$contact" />
                         @endif
                     </td>
                 </tr>

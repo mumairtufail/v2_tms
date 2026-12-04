@@ -9,6 +9,13 @@ use App\Models\Stop; // Added for relationship
 
 class Manifest extends Model
 {
+    use \App\Models\Traits\HasActiveState;
+
+    public function activeModule(): string
+    {
+        return 'manifests';
+    }
+
     use HasFactory, HasActivityLog;
 
     protected string $activityLabel = 'manifest';

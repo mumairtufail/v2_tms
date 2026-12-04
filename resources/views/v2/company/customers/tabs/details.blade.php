@@ -187,6 +187,7 @@
         @endif
     </form>
 
+    {{-- Delete removed: records are made inactive instead.
     @if($canDelete)
     <div class="pt-5 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -217,4 +218,6 @@
         @endif
     </div>
     @endif
+    --}}
+    <x-active-toggle type="customers" :record="$customer" />
 </div>

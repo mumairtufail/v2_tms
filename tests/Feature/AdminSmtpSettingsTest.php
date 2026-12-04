@@ -117,7 +117,7 @@ class AdminSmtpSettingsTest extends TestCase
         }
     }
 
-    public function test_update_keeps_password_when_blank_and_delete_works(): void
+    public function test_update_keeps_password_when_blank(): void
     {
         $this->actingAs($this->superAdmin)->post(route('admin.settings.smtp.store'), $this->payload());
         $setting = SmtpSetting::forCompany(null)->firstOrFail();
@@ -133,11 +133,6 @@ class AdminSmtpSettingsTest extends TestCase
         $setting->refresh();
         $this->assertSame('Renamed Platform', $setting->from_name);
         $this->assertSame('abcdefghijklmnop', $setting->password);
-
-        $this->actingAs($this->superAdmin)
-            ->delete(route('admin.settings.smtp.destroy', $setting))
-            ->assertRedirect(route('admin.settings.smtp.index'));
-        $this->assertNull($setting->fresh());
     }
 
     public function test_company_owned_accounts_are_not_reachable_from_the_platform_scope(): void
@@ -151,10 +146,6 @@ class AdminSmtpSettingsTest extends TestCase
 
         $this->actingAs($this->superAdmin)
             ->get(route('admin.settings.smtp.show', $owned))
-            ->assertNotFound();
-
-        $this->actingAs($this->superAdmin)
-            ->delete(route('admin.settings.smtp.destroy', $owned))
             ->assertNotFound();
 
         $this->assertNotNull($owned->fresh());

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use App\Services\RolePermissionService;
 use Illuminate\Support\Str;
@@ -133,18 +134,21 @@ class CompanyController extends Controller
         }
 
         try {
-            $company = Company::create([
-                'name' => $request->name,
-                'slug' => Str::slug($request->name),
-                'shortcode' => $request->shortcode ? strtoupper($request->shortcode) : null,
-                'phone' => $request->phone,
-                'address' => $request->address,
-                'is_active' => $request->has('is_active') ? true : false,
-                'is_deleted' => false
-            ]);
-            
-            // Create driver role for this company
-            $this->rolePermissionService->createRole('driver', $company->id);
+            DB::transaction(function () use ($request) {
+                $company = Company::create([
+                    'name' => $request->name,
+                    'slug' => Str::slug($request->name),
+                    'shortcode' => $request->shortcode ? strtoupper($request->shortcode) : null,
+                    'phone' => $request->phone,
+                    'address' => $request->address,
+                    'is_active' => $request->has('is_active') ? true : false,
+                    'is_deleted' => false
+                ]);
+
+                // Every company starts with its Admin and driver roles
+                $this->rolePermissionService->ensureAdminRole($company->id);
+                $this->rolePermissionService->ensureDriverRole($company->id);
+            });
 
             return redirect()->route('admin.companies.index')
                 ->with('success', 'Company created successfully!');

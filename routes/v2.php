@@ -39,10 +39,10 @@ Route::middleware(['auth', CompanyScope::class])->prefix('{company}')->name('v2.
         Route::get('users/{user}/edit', [\App\Http\Controllers\V2\CompanyUsersController::class, 'edit'])->name('users.edit');
         Route::put('users/{user}', [\App\Http\Controllers\V2\CompanyUsersController::class, 'update'])->name('users.update');
         Route::patch('users/{user}', [\App\Http\Controllers\V2\CompanyUsersController::class, 'update']);
-        Route::post('users/{user}/toggle-status', [\App\Http\Controllers\V2\CompanyUsersController::class, 'toggleStatus'])->name('users.toggle-status');
     });
     Route::middleware(['permission:users,delete'])->group(function () {
-        Route::delete('users/{user}', [\App\Http\Controllers\V2\CompanyUsersController::class, 'destroy'])->name('users.destroy');
+        Route::post('users/{user}/toggle-status', [\App\Http\Controllers\V2\CompanyUsersController::class, 'toggleStatus'])->name('users.toggle-status');
+        // Route::delete('users/{user}', [\App\Http\Controllers\V2\CompanyUsersController::class, 'destroy'])->name('users.destroy');
     });
     
     // Roles & Permissions - Specific routes before parameterized
@@ -61,7 +61,8 @@ Route::middleware(['auth', CompanyScope::class])->prefix('{company}')->name('v2.
         Route::put('roles/{role}/permissions', [\App\Http\Controllers\V2\RoleController::class, 'updatePermissions'])->name('roles.update-permissions');
     });
     Route::middleware(['permission:roles,delete'])->group(function () {
-        Route::delete('roles/{role}', [\App\Http\Controllers\V2\RoleController::class, 'destroy'])->name('roles.destroy');
+        Route::post('active/roles/{id}', [\App\Http\Controllers\V2\ActiveStateController::class, 'update'])->defaults('type', 'roles')->name('active.roles');
+        // Route::delete('roles/{role}', [\App\Http\Controllers\V2\RoleController::class, 'destroy'])->name('roles.destroy');
     });
 
     // Orders
@@ -82,8 +83,9 @@ Route::middleware(['auth', CompanyScope::class])->prefix('{company}')->name('v2.
         Route::post('orders/{order}/unbook', [\App\Http\Controllers\V2\OrderController::class, 'unbook'])->name('orders.unbook');
     });
     Route::middleware(['permission:orders,delete'])->group(function () {
-        Route::delete('orders/{order}', [\App\Http\Controllers\V2\OrderController::class, 'destroy'])->name('orders.destroy');
-        Route::post('orders/bulk-delete', [\App\Http\Controllers\V2\OrderController::class, 'bulkDestroy'])->name('orders.bulk-destroy');
+        Route::post('active/orders/{id}', [\App\Http\Controllers\V2\ActiveStateController::class, 'update'])->defaults('type', 'orders')->name('active.orders');
+        // Route::delete('orders/{order}', [\App\Http\Controllers\V2\OrderController::class, 'destroy'])->name('orders.destroy');
+        // Route::post('orders/bulk-delete', [\App\Http\Controllers\V2\OrderController::class, 'bulkDestroy'])->name('orders.bulk-destroy');
     });
 
     // Customers - Specific routes before parameterized
@@ -104,25 +106,29 @@ Route::middleware(['auth', CompanyScope::class])->prefix('{company}')->name('v2.
         Route::patch('customers/{customer}', [\App\Http\Controllers\V2\CustomerController::class, 'update']);
         Route::post('customers/{customer}/sync-quickbooks', [\App\Http\Controllers\V2\CustomerController::class, 'syncToQuickBooks'])->name('customers.sync-quickbooks');
         Route::post('customers/{customer}/refresh-balance', [\App\Http\Controllers\V2\CustomerController::class, 'refreshCreditBalance'])->name('customers.refresh-balance');
-        Route::patch('customers/{customer}/deactivate', [\App\Http\Controllers\V2\CustomerController::class, 'deactivate'])->name('customers.deactivate');
 
         // Customer tabs: people, addresses, accessorials, commodities, accounting
         Route::post('customers/{customer}/addresses', [\App\Http\Controllers\V2\CustomerAddressController::class, 'store'])->name('customers.addresses.store');
         Route::put('customers/{customer}/addresses/{address}', [\App\Http\Controllers\V2\CustomerAddressController::class, 'update'])->name('customers.addresses.update');
-        Route::delete('customers/{customer}/addresses/{address}', [\App\Http\Controllers\V2\CustomerAddressController::class, 'destroy'])->name('customers.addresses.destroy');
+        // Route::delete('customers/{customer}/addresses/{address}', [\App\Http\Controllers\V2\CustomerAddressController::class, 'destroy'])->name('customers.addresses.destroy');
         Route::post('customers/{customer}/contacts', [\App\Http\Controllers\V2\CustomerContactController::class, 'store'])->name('customers.contacts.store');
         Route::put('customers/{customer}/contacts/{contact}', [\App\Http\Controllers\V2\CustomerContactController::class, 'update'])->name('customers.contacts.update');
-        Route::delete('customers/{customer}/contacts/{contact}', [\App\Http\Controllers\V2\CustomerContactController::class, 'destroy'])->name('customers.contacts.destroy');
+        // Route::delete('customers/{customer}/contacts/{contact}', [\App\Http\Controllers\V2\CustomerContactController::class, 'destroy'])->name('customers.contacts.destroy');
         Route::put('customers/{customer}/accessorials', [\App\Http\Controllers\V2\CustomerAccessorialController::class, 'update'])->name('customers.accessorials.update');
         Route::post('customers/{customer}/commodities', [\App\Http\Controllers\V2\CustomerCommodityController::class, 'store'])->name('customers.commodities.store');
         Route::post('customers/{customer}/commodities/import', [\App\Http\Controllers\V2\CustomerCommodityController::class, 'import'])->name('customers.commodities.import');
-        Route::delete('customers/{customer}/commodities', [\App\Http\Controllers\V2\CustomerCommodityController::class, 'bulkDestroy'])->name('customers.commodities.bulk-destroy');
+        // Route::delete('customers/{customer}/commodities', [\App\Http\Controllers\V2\CustomerCommodityController::class, 'bulkDestroy'])->name('customers.commodities.bulk-destroy');
         Route::put('customers/{customer}/commodities/{commodity}', [\App\Http\Controllers\V2\CustomerCommodityController::class, 'update'])->name('customers.commodities.update');
-        Route::delete('customers/{customer}/commodities/{commodity}', [\App\Http\Controllers\V2\CustomerCommodityController::class, 'destroy'])->name('customers.commodities.destroy');
+        // Route::delete('customers/{customer}/commodities/{commodity}', [\App\Http\Controllers\V2\CustomerCommodityController::class, 'destroy'])->name('customers.commodities.destroy');
         Route::put('customers/{customer}/billing-settings', [\App\Http\Controllers\V2\CustomerBillingSettingsController::class, 'update'])->name('customers.billing-settings.update');
     });
     Route::middleware(['permission:customers,delete'])->group(function () {
-        Route::delete('customers/{customer}', [\App\Http\Controllers\V2\CustomerController::class, 'destroy'])->name('customers.destroy');
+        Route::patch('customers/{customer}/deactivate', [\App\Http\Controllers\V2\CustomerController::class, 'deactivate'])->name('customers.deactivate');
+        Route::post('active/customers/{id}', [\App\Http\Controllers\V2\ActiveStateController::class, 'update'])->defaults('type', 'customers')->name('active.customers');
+        Route::post('active/addresses/{id}', [\App\Http\Controllers\V2\ActiveStateController::class, 'update'])->defaults('type', 'addresses')->name('active.addresses');
+        Route::post('active/commodities/{id}', [\App\Http\Controllers\V2\ActiveStateController::class, 'update'])->defaults('type', 'commodities')->name('active.commodities');
+        Route::post('active/contacts/{id}', [\App\Http\Controllers\V2\ActiveStateController::class, 'update'])->defaults('type', 'contacts')->name('active.contacts');
+        // Route::delete('customers/{customer}', [\App\Http\Controllers\V2\CustomerController::class, 'destroy'])->name('customers.destroy');
     });
 
     // Carriers - Specific routes before parameterized
@@ -140,7 +146,8 @@ Route::middleware(['auth', CompanyScope::class])->prefix('{company}')->name('v2.
         Route::patch('carriers/{carrier}', [\App\Http\Controllers\V2\CarrierController::class, 'update']);
     });
     Route::middleware(['permission:carriers,delete'])->group(function () {
-        Route::delete('carriers/{carrier}', [\App\Http\Controllers\V2\CarrierController::class, 'destroy'])->name('carriers.destroy');
+        Route::post('active/carriers/{id}', [\App\Http\Controllers\V2\ActiveStateController::class, 'update'])->defaults('type', 'carriers')->name('active.carriers');
+        // Route::delete('carriers/{carrier}', [\App\Http\Controllers\V2\CarrierController::class, 'destroy'])->name('carriers.destroy');
     });
 
     // Equipment - Specific routes before parameterized
@@ -158,7 +165,8 @@ Route::middleware(['auth', CompanyScope::class])->prefix('{company}')->name('v2.
         Route::patch('equipment/{equipment}', [\App\Http\Controllers\V2\EquipmentController::class, 'update']);
     });
     Route::middleware(['permission:equipment,delete'])->group(function () {
-        Route::delete('equipment/{equipment}', [\App\Http\Controllers\V2\EquipmentController::class, 'destroy'])->name('equipment.destroy');
+        Route::post('active/equipment/{id}', [\App\Http\Controllers\V2\ActiveStateController::class, 'update'])->defaults('type', 'equipment')->name('active.equipment');
+        // Route::delete('equipment/{equipment}', [\App\Http\Controllers\V2\EquipmentController::class, 'destroy'])->name('equipment.destroy');
     });
 
     // Settings & Plugins (permission check temporarily disabled — open to all authenticated users)
@@ -175,7 +183,7 @@ Route::middleware(['auth', CompanyScope::class])->prefix('{company}')->name('v2.
         Route::get('{smtpSetting}', 'show')->name('show');
         Route::get('{smtpSetting}/edit', 'edit')->name('edit');
         Route::put('{smtpSetting}', 'update')->name('update');
-        Route::delete('{smtpSetting}', 'destroy')->name('destroy');
+        // Route::delete('{smtpSetting}', 'destroy')->name('destroy');
         Route::post('{smtpSetting}/activate', 'activate')->name('activate');
         Route::post('{smtpSetting}/deactivate', 'deactivate')->name('deactivate');
         Route::post('{smtpSetting}/test', 'test')->middleware('throttle:10,1')->name('test');
@@ -219,8 +227,9 @@ Route::middleware(['auth', CompanyScope::class])->prefix('{company}')->name('v2.
         Route::post('manifests/{manifest}/cost-estimates', [\App\Http\Controllers\V2\ManifestController::class, 'addCostEstimates'])->name('manifests.cost-estimates.store');
     });
     Route::middleware(['permission:manifests,delete'])->group(function () {
-        Route::delete('manifests/{manifest}', [\App\Http\Controllers\V2\ManifestController::class, 'destroy'])->name('manifests.destroy');
-        Route::post('manifests/bulk-delete', [\App\Http\Controllers\V2\ManifestController::class, 'bulkDestroy'])->name('manifests.bulk-destroy');
+        Route::post('active/manifests/{id}', [\App\Http\Controllers\V2\ActiveStateController::class, 'update'])->defaults('type', 'manifests')->name('active.manifests');
+        // Route::delete('manifests/{manifest}', [\App\Http\Controllers\V2\ManifestController::class, 'destroy'])->name('manifests.destroy');
+        // Route::post('manifests/bulk-delete', [\App\Http\Controllers\V2\ManifestController::class, 'bulkDestroy'])->name('manifests.bulk-destroy');
     });
 
     // Profile — embedded Livewire component

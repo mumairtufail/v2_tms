@@ -14,7 +14,8 @@ class CustomerPortalService
     {
         $baseQuery = Order::query()
             ->where('company_id', $customer->company_id)
-            ->where('customer_id', $customer->id);
+            ->where('customer_id', $customer->id)
+            ->where('is_active', true);
 
         return [
             'total' => (clone $baseQuery)->count(),
@@ -32,6 +33,7 @@ class CustomerPortalService
         $query = Order::query()
             ->where('company_id', $customer->company_id)
             ->where('customer_id', $customer->id)
+            ->where('is_active', true)
             ->with([
                 'stops',
                 'manifest',
@@ -59,6 +61,7 @@ class CustomerPortalService
         $order = Order::query()
             ->where('company_id', $customer->company_id)
             ->where('customer_id', $customer->id)
+            ->where('is_active', true)
             ->with([
                 'stops.commodities',
                 'stops.accessorials',

@@ -77,6 +77,10 @@
         </div>
 
         <div class="flex items-center gap-2">
+            {{-- Outside the order form: the control posts its own form --}}
+            @if(! $isPortal && $order->exists)
+                <x-active-toggle type="orders" :record="$order" />
+            @endif
             @unless($isPortal)
                 <x-secondary-button type="button" title="View activity log"
                     @click="$dispatch('open-order-logs', { id: {{ $order->id }}, number: {{ json_encode($order->order_number) }} })">
@@ -924,6 +928,7 @@ function orderForm() {
                 if (!stop.measurements) stop.measurements = 'in_lbs';
                 if (stop._containerError === undefined) stop._containerError = false;
                 if (stop._siError === undefined) stop._siError = false;
+                if (stop._readyStartError === undefined) stop._readyStartError = '';
                 if (stop._readyEndError === undefined) stop._readyEndError = '';
                 if (stop._requestedStartError === undefined) stop._requestedStartError = '';
                 if (stop._requestedEndError === undefined) stop._requestedEndError = '';
@@ -1097,6 +1102,7 @@ function orderForm() {
             // Rebuild banner errors from all stops so banner stays accurate
             const errs = [];
             this.stops.forEach((s, i) => {
+                if (s._readyStartError) errs.push(`Stop ${i + 1}: ${s._readyStartError}`);
                 if (s._readyEndError) errs.push(`Stop ${i + 1}: ${s._readyEndError}`);
                 if (s._requestedStartError) errs.push(`Stop ${i + 1}: ${s._requestedStartError}`);
                 if (s._requestedEndError) errs.push(`Stop ${i + 1}: ${s._requestedEndError}`);
@@ -1117,6 +1123,7 @@ function orderForm() {
 
         validateStopDates(stop) {
             // Clear previous errors
+            stop._readyStartError = '';
             stop._readyEndError = '';
             stop._requestedStartError = '';
             stop._requestedEndError = '';
@@ -1153,7 +1160,7 @@ function orderForm() {
                 const delivered = this.parseDateValue(previous.requested_start_at_picker || previous.requested_start_at)
                     || this.parseDateValue(previous.requested_end_at_picker || previous.requested_end_at);
                 if (delivered && readyStart < delivered) {
-                    stop._readyEndError = 'Pickup cannot be before the previous leg is delivered.';
+                    stop._readyStartError = 'Pickup cannot be before the previous leg is delivered.';
                 }
             }
         },
@@ -1163,6 +1170,11 @@ function orderForm() {
             const errors = [];
             this.stops.forEach((stop, idx) => {
                 this.validateStopDates(stop);
+                if (stop._readyStartError) {
+                    stop.expanded = true;
+                    errors.push(`Stop ${idx + 1}: ${stop._readyStartError}`);
+                    valid = false;
+                }
                 if (stop._readyEndError) {
                     stop.expanded = true;
                     errors.push(`Stop ${idx + 1}: ${stop._readyEndError}`);
@@ -1224,6 +1236,7 @@ function orderForm() {
                 shipper: shipperData,
                 consignee: consigneeData,
                 _containerError: false,
+                _readyStartError: '',
                 _readyEndError: '',
                 _requestedStartError: '',
                 _requestedEndError: '',

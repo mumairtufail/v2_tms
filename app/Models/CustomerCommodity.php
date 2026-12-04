@@ -11,6 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class CustomerCommodity extends Model
 {
+    use \App\Models\Traits\HasActiveState;
+
+    public function activeModule(): string
+    {
+        return 'customers';
+    }
+
     use BelongsToCompany;
 
     public const TYPES = [

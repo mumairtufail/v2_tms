@@ -11,6 +11,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <x-page-header title="Orders" description="Manage and track all transport orders" />
         <div class="flex items-center gap-3">
+            {{-- Delete removed: records are made inactive instead.
             @if(auth()->user()->hasPermission('orders', 'delete'))
             <template x-if="selected.length > 0">
                 <form id="bulk-delete-orders-form" action="{{ route('v2.orders.bulk-destroy', $company->slug) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete ' + selected.length + ' order(s)? This action cannot be undone.');">
@@ -25,6 +26,7 @@
                 </form>
             </template>
             @endif
+            --}}
             @if(auth()->user()->hasPermission('orders', 'create'))
             <button @click="$dispatch('open-modal', 'create-order')" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -84,6 +86,7 @@
     @endif
 
     <!-- 5. Orders Table -->
+    <x-inactive-switch />
     <x-table-container>
         <table class="w-full text-sm">
             <thead class="bg-gray-50 dark:bg-gray-800/50">
@@ -238,11 +241,14 @@
                                     title="View activity logs">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             </button>
+                            {{-- Delete removed: records are made inactive instead.
                             @if(auth()->user()->hasPermission('orders', 'delete'))
                             <button type="button" @click.stop="$dispatch('open-modal', 'delete-order-{{ $order->id }}')" class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-all" title="Delete">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                             </button>
                             @endif
+                            --}}
+                            <x-active-toggle type="orders" :record="$order" />
                         </div>
                     </td>
                 </tr>
@@ -424,6 +430,7 @@
     </div>
 
     <!-- 7. Delete Modal -->
+    {{-- Delete removed: records are made inactive instead.
     @foreach($orders as $order)
     <x-confirm-modal name="delete-order-{{ $order->id }}" title="Delete Order">
         <div class="space-y-2">
@@ -439,6 +446,7 @@
         </x-slot>
     </x-confirm-modal>
     @endforeach
+    --}}
 
     @include('v2.company.orders.partials.activity-log-panel')
 </div>

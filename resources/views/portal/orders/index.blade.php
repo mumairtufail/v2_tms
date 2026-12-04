@@ -54,7 +54,7 @@
                             : route('portal.orders.show', ['company' => $company->slug, 'order' => $order]);
                         // orders.manifest_id is not kept in sync by the order save flow - Order::manifests()
                         // (via order_stops.manifest_id) is the reliable source, same fix as orders/show.blade.php.
-                        $orderManifestCodes = $order->manifests->pluck('code')->filter()->implode(', ');
+                        $orderManifestCodes = $order->manifests->reject->isInactive()->pluck('code')->filter()->implode(', ');
                     @endphp
                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                         <td class="px-6 py-4 whitespace-nowrap">

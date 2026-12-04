@@ -115,7 +115,7 @@ class PermissionService
             return false;
         }
 
-        return $this->user->hasRole('admin');
+        return $this->user->hasRole('admin') || $this->user->hasRole('company_admin');
     }
 
     /**

@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Company;
-use App\Models\Role;
 use App\Services\ActivityLog;
+use App\Services\RolePermissionService;
 use App\Support\EmailRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -72,9 +72,7 @@ class UserController extends Controller
             ->orderBy('name')
             ->pluck('name', 'id');
         
-        $roles = Role::orderBy('name')->get();
-
-        return view('v2.admin.users.form', compact('companies', 'roles'));
+        return view('v2.admin.users.form', compact('companies'));
     }
 
     /**
@@ -90,7 +88,6 @@ class UserController extends Controller
             'phone' => 'nullable|string|max:20',
             'company_id' => 'required|exists:companies,id',
             'status' => 'required|in:active,inactive',
-            'role' => 'required|exists:roles,id',
         ]);
 
         if ($validator->fails()) {
@@ -113,10 +110,9 @@ class UserController extends Controller
                 'is_active' => $request->status === 'active',
             ]);
 
-            // Sync role (single)
-            if ($request->filled('role')) {
-                $user->roles()->sync([$request->role]);
-            }
+            // Not fillable on purpose: only this screen creates system admins.
+            $user->forceFill(['is_system' => true])->save();
+            $this->assignCompanyRole($user);
 
             return redirect()->route('admin.users.index')
                 ->with('success', 'User created successfully!');
@@ -148,9 +144,7 @@ class UserController extends Controller
             ->orderBy('name')
             ->pluck('name', 'id');
         
-        $roles = Role::orderBy('name')->get();
-
-        return view('v2.admin.users.form', compact('user', 'companies', 'roles'));
+        return view('v2.admin.users.form', compact('user', 'companies'));
     }
 
     /**
@@ -165,7 +159,6 @@ class UserController extends Controller
             'phone' => 'nullable|string|max:20',
             'company_id' => 'required|exists:companies,id',
             'status' => 'required|in:active,inactive',
-            'role' => 'required|exists:roles,id',
         ]);
 
         if ($validator->fails()) {
@@ -191,8 +184,7 @@ class UserController extends Controller
                 $user->update(['password' => Hash::make($request->password)]);
             }
 
-            // Sync role (single)
-            $user->roles()->sync($request->filled('role') ? [$request->role] : []);
+            $this->assignCompanyRole($user);
 
             return redirect()->route('admin.users.index')
                 ->with('success', 'User updated successfully!');
@@ -201,6 +193,24 @@ class UserController extends Controller
                 ->with('error', 'Failed to update user: ' . $e->getMessage())
                 ->withInput();
         }
+    }
+
+    /**
+     * Users managed here are company admins. The role is chosen on the server
+     * from the user's own company, never taken from the request. A user who
+     * already holds a role in that company (a driver, say) keeps it.
+     */
+    protected function assignCompanyRole(User $user): void
+    {
+        if ($user->is_super_admin) {
+            return;
+        }
+
+        $ownRoles = $user->roles()->where('roles.company_id', $user->company_id)->pluck('roles.id')->all();
+
+        $user->roles()->sync($ownRoles ?: [
+            app(RolePermissionService::class)->ensureAdminRole((int) $user->company_id)->id,
+        ]);
     }
 
     /**

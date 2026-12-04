@@ -27,10 +27,12 @@ class OrderFormDataBuilder
 
         $services = \App\Models\Service::all();
         $allAccessorials = $this->accessorialsFor($company, $order);
-        $manifests = \App\Models\Manifest::where('company_id', $company->id)->get();
+        $manifests = \App\Models\Manifest::where('company_id', $company->id)
+            ->selectable($order->stops->pluck('manifest_id')->push($order->manifest_id))
+            ->get();
 
         $customerCommodities = $order->customer
-            ? $order->customer->commodities()->orderBy('description')->get()->map->toOrderPreset()->values()
+            ? $order->customer->commodities()->where('is_active', true)->orderBy('description')->get()->map->toOrderPreset()->values()
             : collect();
         $requireDimensions = (bool) $order->customer?->require_dimensions;
 

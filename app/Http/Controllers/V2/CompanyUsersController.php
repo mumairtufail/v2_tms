@@ -5,9 +5,11 @@ namespace App\Http\Controllers\V2;
 use App\Http\Controllers\Controller;
 use App\Services\UserService;
 use App\Models\Role;
+use App\Models\User;
 use App\Support\EmailRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class CompanyUsersController extends Controller
@@ -38,7 +40,7 @@ class CompanyUsersController extends Controller
      */
     public function create($company)
     {
-        $roles = Role::where('company_id', app('current.company')->id)->get();
+        $roles = $this->assignableRoles();
         return view('v2.company.users.form', compact('roles'));
     }
 
@@ -54,10 +56,12 @@ class CompanyUsersController extends Controller
             'password' => ['required', 'string', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
             'phone' => ['nullable', 'string', 'max:20'],
             'status' => ['required', 'in:active,inactive'],
-            'role' => ['required', 'exists:roles,id'],
+            'role' => ['required', Rule::exists('roles', 'id')->where('company_id', app('current.company')->id)],
             'email_notifications' => ['nullable', 'boolean'],
             'two_factor_enabled' => ['nullable', 'boolean'],
         ]);
+
+        $this->authorizeRole((int) $validated['role']);
 
         $validated['company_id'] = app('current.company')->id;
         $validated['roles'] = [$validated['role']];
@@ -101,7 +105,9 @@ class CompanyUsersController extends Controller
             abort(403);
         }
 
-        $roles = Role::where('company_id', app('current.company')->id)->get();
+        $this->authorizeManage($user);
+
+        $roles = $this->assignableRoles();
         return view('v2.company.users.form', compact('user', 'roles'));
     }
 
@@ -116,13 +122,15 @@ class CompanyUsersController extends Controller
             abort(403);
         }
 
+        $this->authorizeManage($user);
+
         $validated = $request->validate([
             'f_name' => ['required', 'string', 'max:255'],
             'l_name' => ['required', 'string', 'max:255'],
             'password' => ['nullable', 'string', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
             'phone' => ['nullable', 'string', 'max:20'],
             'status' => ['required', 'in:active,inactive'],
-            'role' => ['required', 'exists:roles,id'],
+            'role' => ['required', Rule::exists('roles', 'id')->where('company_id', app('current.company')->id)],
             'email_notifications' => ['nullable', 'boolean'],
             'two_factor_enabled' => ['nullable', 'boolean'],
         ]);
@@ -140,6 +148,17 @@ class CompanyUsersController extends Controller
             if (($validated['status'] ?? $user->status) !== $user->status) {
                 return back()->withInput()->with('error', 'You cannot change your own account status.');
             }
+        }
+
+        // An Admin's role is fixed on the company side.
+        if (! auth()->user()->is_super_admin && $user->holdsAdminRole()) {
+            if (! $user->roles->contains('id', (int) $validated['roles'][0])) {
+                return back()->withInput()->with('error', "An Admin's role cannot be changed.");
+            }
+
+            unset($validated['roles']);
+        } elseif (! $user->roles->contains('id', (int) $validated['roles'][0])) {
+            $this->authorizeRole((int) $validated['roles'][0]);
         }
 
         try {
@@ -165,6 +184,8 @@ class CompanyUsersController extends Controller
         if ($user->company_id !== app('current.company')->id) {
             abort(403);
         }
+
+        $this->authorizeManage($user);
 
         // Prevent self-deletion
         if ($user->id === auth()->id()) {
@@ -193,6 +214,8 @@ class CompanyUsersController extends Controller
             abort(403);
         }
 
+        $this->authorizeManage($user);
+
         // Prevent self-deactivation
         if ($user->id === auth()->id()) {
             return back()->with('error', 'You cannot change your own account status.');
@@ -205,5 +228,28 @@ class CompanyUsersController extends Controller
             \Illuminate\Support\Facades\Log::error('User status toggle failed: ' . $e->getMessage());
             return back()->with('error', 'Failed to update user status: ' . $e->getMessage());
         }
+    }
+
+    protected function authorizeManage(User $user): void
+    {
+        abort_unless($user->canBeManagedBy(auth()->user()), 403, 'You cannot manage this Admin account.');
+    }
+
+    /** Only an Admin (or the super admin) can give someone the Admin role. */
+    protected function authorizeRole(int $roleId): void
+    {
+        abort_unless($this->assignableRoles()->contains('id', $roleId), 403, 'Only an Admin can assign the Admin role.');
+    }
+
+    protected function assignableRoles()
+    {
+        $actor = auth()->user();
+        $canAssignAdmin = $actor->is_super_admin || $actor->holdsAdminRole();
+
+        return Role::where('company_id', app('current.company')->id)
+            ->where('is_active', true)
+            ->get()
+            ->filter(fn (Role $role) => $canAssignAdmin || ! $role->isProtectedAdmin())
+            ->values();
     }
 }

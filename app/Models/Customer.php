@@ -14,6 +14,13 @@ use App\Models\Traits\HasActivityLog;
 
 class Customer extends Authenticatable
 {
+    use \App\Models\Traits\HasActiveState;
+
+    public function activeModule(): string
+    {
+        return 'customers';
+    }
+
     use HasFactory, Notifiable, HasActivityLog;
 
     protected string $activityLabel = 'customer';

@@ -88,6 +88,7 @@
                    'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400') }}">
                 {{ ucfirst($manifest->status ?? 'pending') }}
             </span>
+            {{-- Delete removed: records are made inactive instead.
             <form action="{{ route('v2.manifests.destroy', ['company' => $company->slug, 'manifest' => $manifest->id]) }}" 
                   method="POST" 
                   x-data="{ deleting: false }"
@@ -107,6 +108,8 @@
                     <span x-text="deleting ? 'Deleting...' : 'Delete'"></span>
                 </button>
             </form>
+            --}}
+            <x-active-toggle type="manifests" :record="$manifest" />
         </div>
     </div>
 

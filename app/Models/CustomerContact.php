@@ -18,6 +18,13 @@ use App\Models\Traits\HasActivityLog;
  */
 class CustomerContact extends Authenticatable
 {
+    use \App\Models\Traits\HasActiveState;
+
+    public function activeModule(): string
+    {
+        return 'customers';
+    }
+
     use BelongsToCompany, Notifiable, SoftDeletes, HasActivityLog;
 
     protected string $activityLabel = 'customer contact';

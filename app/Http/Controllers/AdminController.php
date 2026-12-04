@@ -26,18 +26,18 @@ class AdminController extends Controller
 
             'customers' => Customer::where('is_deleted', false)->count(),
 
-            'orders' => Order::count(),
-            'orders_new' => Order::where('created_at', '>=', $since)->count(),
-            'orders_live' => Order::whereIn('status', ['booked', 'warehousing', 'picked_up', 'in_transit'])->count(),
+            'orders' => Order::where('is_active', true)->count(),
+            'orders_new' => Order::where('is_active', true)->where('created_at', '>=', $since)->count(),
+            'orders_live' => Order::where('is_active', true)->whereIn('status', ['booked', 'warehousing', 'picked_up', 'in_transit'])->count(),
 
-            'manifests' => Manifest::count(),
+            'manifests' => Manifest::where('is_active', true)->count(),
         ];
 
         // Busiest organizations, with what sits inside each
         $topCompanies = Company::where('is_deleted', false)
             ->withCount([
                 'users as users_count' => fn ($q) => $q->where('is_deleted', false),
-                'orders as orders_count',
+                'orders as orders_count' => fn ($q) => $q->where('is_active', true),
             ])
             ->orderByDesc('orders_count')
             ->take(5)

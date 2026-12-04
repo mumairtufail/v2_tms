@@ -9,6 +9,13 @@ use App\Models\Traits\HasActivityLog;
 
 class Role extends Model
 {
+    use \App\Models\Traits\HasActiveState;
+
+    public function activeModule(): string
+    {
+        return 'roles';
+    }
+
     use HasActivityLog;
 
     protected string $activityLabel = 'role';
@@ -113,8 +120,8 @@ class Role extends Model
     }
 
     /**
-     * The "admin" role is created automatically for every company
-     * (RolePermissionService::createDefaultRolesForCompany) and is relied on
+     * The Admin role is created automatically for every company
+     * (RolePermissionService::ensureAdminRole) and is relied on
      * to always carry full access. It cannot be renamed or deleted, and its
      * permission grid cannot be edited away from full access - all guarded here
      * so every caller (controller, console, future API) gets the same answer.

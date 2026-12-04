@@ -46,6 +46,15 @@
 
         onDateChange() { this._save(); },
 
+        // A date picked without a time takes the caller's data-default-time (HH:mm)
+        _applyDefaultTime() {
+            const parts = String(this.$root.dataset.defaultTime || '').split(':');
+            const h = parseInt(parts[0]), m = parseInt(parts[1] ?? 0);
+            if (isNaN(h)) return;
+            this.selH = h;
+            this.selM = isNaN(m) ? 0 : m;
+        },
+
         pickH(h) {
             this.selH = h;
             if (this.selM === null) this.selM = 0;
@@ -60,7 +69,14 @@
         },
 
         _save() {
-            if (!this.dateVal) return;
+            if (!this.dateVal) {
+                if (this.value) {
+                    this.value = '';
+                    this.$nextTick(() => this.$dispatch('change'));
+                }
+                return;
+            }
+            if (this.selH === null) this._applyDefaultTime();
             const hh = this.selH !== null ? String(this.selH).padStart(2,'0') : '00';
             const mm = this.selM !== null ? String(this.selM).padStart(2,'0') : '00';
             this.value = this.dateVal + 'T' + hh + ':' + mm;
@@ -117,6 +133,11 @@
             </svg>
         </button>
     </div>
+
+    <p x-show="selH !== null && !dateVal" x-cloak
+       class="mt-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+        Pick a date to save this time.
+    </p>
 
     {{-- ── Time dropdown ───────────────────────────────────── --}}
     <div x-show="open" x-cloak @click.outside="open = false"

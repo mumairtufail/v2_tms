@@ -46,8 +46,8 @@ Route::get('/dashboard', function () {
 Route::middleware(['auth', 'verified', \App\Http\Middleware\IsSuperAdmin::class])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\AdminController::class, 'index'])->name('dashboard');
     Route::get('/companies/generate-shortcode', [App\Http\Controllers\CompanyController::class, 'generateShortcode'])->name('companies.generate-shortcode');
-    Route::resource('companies', App\Http\Controllers\CompanyController::class);
-    Route::resource('users', App\Http\Controllers\Admin\UserController::class);
+    Route::resource('companies', App\Http\Controllers\CompanyController::class)->except(['destroy']);
+    Route::resource('users', App\Http\Controllers\Admin\UserController::class)->except(['destroy']);
     Route::post('/users/{user}/impersonate', [App\Http\Controllers\Admin\UserController::class, 'impersonate'])->name('users.impersonate');
     Route::get('/logs', [App\Http\Controllers\Admin\ActivityLogController::class, 'index'])->name('logs');
     Route::get('/logs/{log}', [App\Http\Controllers\Admin\ActivityLogController::class, 'show'])->name('logs.show');
@@ -64,7 +64,7 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\IsSuperAdmin::class]
         Route::get('{smtpSetting}', 'show')->name('show');
         Route::get('{smtpSetting}/edit', 'edit')->name('edit');
         Route::put('{smtpSetting}', 'update')->name('update');
-        Route::delete('{smtpSetting}', 'destroy')->name('destroy');
+        // Route::delete('{smtpSetting}', 'destroy')->name('destroy');
         Route::post('{smtpSetting}/activate', 'activate')->name('activate');
         Route::post('{smtpSetting}/deactivate', 'deactivate')->name('deactivate');
         Route::post('{smtpSetting}/test', 'test')->middleware('throttle:10,1')->name('test');

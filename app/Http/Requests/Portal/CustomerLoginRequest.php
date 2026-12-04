@@ -40,6 +40,7 @@ class CustomerLoginRequest extends FormRequest
             ->where('company_id', $company->id)
             ->where('email', strtolower(trim((string) $this->email)))
             ->where('portal_access', true)
+            ->where('is_active', true)
             ->whereHas('customer', fn ($q) => $q->where('is_active', true)->where('is_deleted', false))
             ->first();
 

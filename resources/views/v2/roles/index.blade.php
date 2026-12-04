@@ -83,6 +83,7 @@
                             <!-- Delete Button. Admin can never be deleted; a role with assigned
                                  users is blocked with a dedicated error modal that names why,
                                  rather than opening the normal delete-confirm dialog. -->
+                            {{-- Delete removed: records are made inactive instead.
                             @if(auth()->user()->hasPermission('roles', 'delete'))
                             <x-tooltip :text="$isAdminRole ? 'The Admin role cannot be deleted' : 'Delete Role'" position="top">
                                 <button type="button"
@@ -98,6 +99,8 @@
                                 </button>
                             </x-tooltip>
                             @endif
+                            --}}
+                            <x-active-toggle type="roles" :record="$role" />
                         </div>
                     </td>
                 </tr>
@@ -234,7 +237,7 @@
                             <th scope="col" class="px-6 py-3 text-center bg-gray-50 dark:bg-gray-800">View</th>
                             <th scope="col" class="px-6 py-3 text-center bg-gray-50 dark:bg-gray-800">Create</th>
                             <th scope="col" class="px-6 py-3 text-center bg-gray-50 dark:bg-gray-800">Update</th>
-                            <th scope="col" class="px-6 py-3 text-center bg-gray-50 dark:bg-gray-800">Delete</th>
+                            <th scope="col" class="px-6 py-3 text-center bg-gray-50 dark:bg-gray-800">Activate / Deactivate</th>
                             <th scope="col" class="px-6 py-3 text-center bg-gray-50 dark:bg-gray-800">Logs</th>
                             <th scope="col" class="px-6 py-3 text-center bg-gray-50 dark:bg-gray-800">Others</th>
                         </tr>
@@ -277,6 +280,7 @@
 </x-modal>
 
 <!-- Delete Modal -->
+{{-- Delete removed: records are made inactive instead.
 <x-confirm-modal name="delete-role-{{ $role->id }}" title="Delete Role">
     <p class="text-sm text-gray-600 dark:text-gray-400">Delete <strong>{{ $role->name }}</strong>? This will remove permissions for assigned users.</p>
     <x-slot name="footer">
@@ -287,11 +291,13 @@
         </form>
     </x-slot>
 </x-confirm-modal>
+--}}
 
 <!-- Role In Use Modal. Shown instead of the delete-confirm dialog when the
      role still has users on it - deleting would silently strip their access,
      so the only way forward is unassigning them first. The server enforces
      the same rule (RoleController::destroy), this is the UI-level warning. -->
+{{-- Delete removed: records are made inactive instead.
 <x-confirm-modal name="role-in-use-{{ $role->id }}" title="Can't delete this role">
     <div class="flex items-start gap-3">
         <div class="shrink-0 w-9 h-9 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
@@ -308,5 +314,6 @@
         <button type="button" @click="$dispatch('close-modal', 'role-in-use-{{ $role->id }}')" class="px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg">Got it</button>
     </x-slot>
 </x-confirm-modal>
+--}}
 @endforeach
 @endsection

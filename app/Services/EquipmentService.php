@@ -20,6 +20,7 @@ class EquipmentService
             ->when(isset($filters['status']), function ($query) use ($filters) {
                 $query->where('status', $filters['status']);
             })
+            ->where('is_active', ! request()->boolean('inactive'))
             ->latest()
             ->paginate($perPage);
     }

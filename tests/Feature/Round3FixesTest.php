@@ -285,4 +285,16 @@ class Round3FixesTest extends TestCase
             ]),
         ])->assertSessionHasErrors('stops');
     }
+
+    public function test_delivery_cannot_end_before_the_pickup_ends(): void
+    {
+        $order = $this->order($this->customer(), 'new');
+
+        $this->save($order, [
+            'stops' => json_encode([[
+                'shipper' => ['company_name' => 'A', 'ready_start_at' => '11/10/26 08:00', 'ready_end_at' => '11/12/26 17:00'],
+                'consignee' => ['requested_start_at' => '11/10/26 09:00', 'requested_end_at' => '11/11/26 12:00'],
+            ]]),
+        ])->assertSessionHasErrors('stops');
+    }
 }

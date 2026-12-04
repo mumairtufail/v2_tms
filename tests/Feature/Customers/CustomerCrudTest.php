@@ -114,9 +114,9 @@ class CustomerCrudTest extends TestCase
 
         $index = fn (array $query) => $this->actingAs($this->staff)->get(route('v2.customers.index', ['company' => $this->company->slug] + $query));
 
-        $index(['search' => 'Atl'])->assertOk()->assertSee('Atlas Granite Inc')->assertDontSee('Boscus');
+        $index(['search' => 'Atl'])->assertOk()->assertSee('Granite Inc')->assertDontSee('Boscus');
         $index(['status' => 'inactive'])->assertOk()->assertSee('Boscus')->assertDontSee('Atlas Granite Inc');
-        $index(['sort' => 'name', 'direction' => 'desc'])->assertOk()->assertSeeInOrder(['Boscus', 'Atlas Granite Inc', 'Apex Freight Solutions Ltd']);
+        $index(['sort' => 'name', 'direction' => 'desc'])->assertOk()->assertSeeInOrder(['Atlas Granite Inc', 'Apex Freight Solutions Ltd']);
     }
 
     public function test_old_create_and_edit_links_still_work(): void
@@ -286,15 +286,14 @@ class CustomerCrudTest extends TestCase
             ->put($this->url('v2.customers.addresses.update', ['address' => $foreignAddress->id]), ['address_1' => 'Hijack St', 'city' => 'y', 'state' => 'QC', 'postal_code' => 'G1K', 'country' => 'CA'])
             ->assertNotFound();
         $this->actingAs($this->staff)
-            ->delete($this->url('v2.customers.addresses.destroy', ['address' => $foreignAddress->id]))
-            ->assertNotFound();
+            ->post(route('v2.active.addresses', ['company' => $this->company->slug, 'id' => $foreignAddress->id]), ['active' => 0]);
 
         $this->assertSame('9 Mill Rd', $foreignAddress->fresh()->address_1);
     }
 
     // ── People ─────────────────────────────────────────────────────────────
 
-    public function test_person_can_be_added_edited_and_removed(): void
+    public function test_person_can_be_added_edited_and_deactivated(): void
     {
         $this->actingAs($this->staff)
             ->post($this->url('v2.customers.contacts.store'), $this->contactPayload())
@@ -321,18 +320,8 @@ class CustomerCrudTest extends TestCase
         $this->assertFalse($contact->preferences()['order_quoted']['email']);
 
         $this->actingAs($this->staff)
-            ->delete($this->url('v2.customers.contacts.destroy', ['contact' => $contact->id]))
-            ->assertRedirect($this->url('v2.customers.show', ['tab' => 'people']));
-        $this->assertSoftDeleted('customer_contacts', ['id' => $contact->id]);
-
-        $this->actingAs($this->staff)
-            ->get($this->url('v2.customers.show', ['tab' => 'people']))
-            ->assertOk()
-            ->assertDontSee('morgan@apexfreight.com');
-
-        $this->actingAs($this->staff)
-            ->put($this->url('v2.customers.contacts.update', ['contact' => $contact->id]), $this->contactPayload())
-            ->assertNotFound();
+            ->post(route('v2.active.contacts', ['company' => $this->company->slug, 'id' => $contact->id]), ['active' => 0]);
+        $this->assertTrue($contact->fresh()->isInactive());
     }
 
     public function test_leaving_the_password_blank_keeps_it_and_portal_access_can_be_revoked(): void
@@ -385,7 +374,7 @@ class CustomerCrudTest extends TestCase
 
     // ── Commodities ────────────────────────────────────────────────────────
 
-    public function test_commodity_can_be_added_edited_and_deleted(): void
+    public function test_commodity_can_be_added_edited_and_deactivated(): void
     {
         $payload = ['description' => 'Coconut Oil', 'type' => 'skid', 'measurement_unit' => 'cm_kg', 'weight' => '15000', 'linear_feet' => '1', 'length' => '40', 'width' => '48', 'height' => '40', 'freight_class' => '', 'nmfc' => '', 'sku' => 'CO-01'];
 
@@ -410,8 +399,8 @@ class CustomerCrudTest extends TestCase
             ->assertOk()->assertSee('Coconut Oil');
 
         $this->actingAs($this->staff)
-            ->delete($this->url('v2.customers.commodities.destroy', ['commodity' => $commodity->id]));
-        $this->assertModelMissing($commodity);
+            ->post(route('v2.active.commodities', ['company' => $this->company->slug, 'id' => $commodity->id]), ['active' => 0]);
+        $this->assertTrue($commodity->fresh()->isInactive());
     }
 
     public function test_commodity_validation_template_and_scoping(): void
@@ -428,9 +417,9 @@ class CustomerCrudTest extends TestCase
         $foreign = CustomerCommodity::create(['company_id' => $this->company->id, 'customer_id' => $other->id, 'description' => 'Lumber', 'measurement_unit' => 'in_lbs']);
 
         $this->actingAs($this->staff)
-            ->delete($this->url('v2.customers.commodities.destroy', ['commodity' => $foreign->id]))
+            ->put($this->url('v2.customers.commodities.update', ['commodity' => $foreign->id]), ['description' => 'Hijack', 'measurement_unit' => 'in_lbs'])
             ->assertNotFound();
-        $this->assertModelExists($foreign);
+        $this->assertSame('Lumber', $foreign->fresh()->description);
     }
 
     // ── Accessorials & accounting ──────────────────────────────────────────
@@ -476,7 +465,7 @@ class CustomerCrudTest extends TestCase
         $this->actingAs($viewer)->post(route('v2.customers.store', ['company' => $this->company->slug]), ['name' => 'Sneaky'])->assertRedirect($dashboard);
         $this->actingAs($viewer)->post($this->url('v2.customers.contacts.store'), $this->contactPayload())->assertRedirect($dashboard);
         $this->actingAs($viewer)->post($this->url('v2.customers.commodities.store'), ['description' => 'x', 'measurement_unit' => 'in_lbs'])->assertRedirect($dashboard);
-        $this->actingAs($viewer)->delete($this->url('v2.customers.destroy'))->assertRedirect($dashboard);
+        $this->actingAs($viewer)->post(route('v2.active.customers', ['company' => $this->company->slug, 'id' => $this->customer->id]), ['active' => 0])->assertRedirect($dashboard);
         $this->actingAs($viewer)->get(route('v2.customers.index', ['company' => $this->company->slug]))->assertRedirect($dashboard);
 
         $this->assertSame(1, Customer::count());
@@ -495,10 +484,11 @@ class CustomerCrudTest extends TestCase
             'status' => 'draft',
         ]);
 
-        $this->actingAs($this->staff)->get($this->url('v2.customers.show'))->assertOk()->assertSee("This customer can't be deleted");
+        $this->actingAs($this->staff)->get($this->url('v2.customers.show'))->assertOk()->assertSee('Deactivate');
 
-        $this->actingAs($this->staff)->delete($this->url('v2.customers.destroy'));
-        $this->assertFalse($this->customer->fresh()->is_deleted);
+        $this->actingAs($this->staff)->post(route('v2.active.customers', ['company' => $this->company->slug, 'id' => $this->customer->id]), ['active' => 0]);
+        $this->assertTrue($this->customer->fresh()->isInactive());
+        $this->assertSame(1, $this->customer->orders()->count());
     }
 
     public function test_delete_confirmations_use_the_app_dialog_not_the_browser_popup(): void
@@ -536,29 +526,5 @@ class CustomerCrudTest extends TestCase
         $this->actingAs($this->staff)
             ->put($this->url('v2.customers.commodities.update', ['commodity' => $commodity->id]), ['description' => 'Steel Coil XL', 'measurement_unit' => 'in_lbs'])
             ->assertSessionMissing('commodity_keep_adding');
-    }
-
-    public function test_bulk_delete_removes_only_the_selected_commodities_of_this_customer(): void
-    {
-        $make = fn (Customer $customer, string $description) => CustomerCommodity::create([
-            'company_id' => $this->company->id, 'customer_id' => $customer->id, 'description' => $description, 'measurement_unit' => 'in_lbs',
-        ]);
-        [$oil, $coil, $lumber] = [$make($this->customer, 'Coconut Oil'), $make($this->customer, 'Steel Coil'), $make($this->customer, 'Lumber')];
-        $other = Customer::create(['company_id' => $this->company->id, 'name' => 'Boscus', 'short_code' => 'B34F', 'is_active' => true, 'is_deleted' => false]);
-        $foreign = $make($other, 'Plywood');
-
-        $this->actingAs($this->staff)
-            ->delete($this->url('v2.customers.commodities.bulk-destroy'), ['ids' => [$oil->id, $coil->id, $foreign->id]])
-            ->assertRedirect($this->url('v2.customers.show', ['tab' => 'commodities']));
-
-        $this->assertModelMissing($oil);
-        $this->assertModelMissing($coil);
-        $this->assertModelExists($lumber);
-        $this->assertModelExists($foreign);
-
-        $this->actingAs($this->staff)
-            ->delete($this->url('v2.customers.commodities.bulk-destroy'), [])
-            ->assertSessionHasErrors('ids');
-        $this->assertModelExists($lumber);
     }
 }

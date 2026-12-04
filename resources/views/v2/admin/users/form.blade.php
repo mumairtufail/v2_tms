@@ -265,15 +265,6 @@
                         Company Assignment
                     </h3>
 
-                    @php
-                        $defaultRoleId = isset($user) && $user->roles->first()
-                            ? $user->roles->first()->id
-                            : ($roles->firstWhere('name', 'Admin')?->id
-                                ?? $roles->first(fn($r) => stripos($r->name, 'admin') !== false)?->id
-                                ?? '');
-                    @endphp
-                    <input type="hidden" name="role" value="{{ old('role', $defaultRoleId) }}">
-
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <!-- Company -->
                         <div>

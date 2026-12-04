@@ -60,6 +60,7 @@
     </div>
 
     <!-- Active Filters -->
+    <x-inactive-switch />
     <x-filter-tags :filters="['search', 'status']" />
 
     <!-- Table -->
@@ -124,6 +125,7 @@
                             <a href="{{ $showUrl }}" class="p-1 text-gray-400 hover:text-primary-600" title="{{ $canUpdate ? 'Open' : 'View' }}">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                             </a>
+                            {{-- Delete removed: records are made inactive instead.
                             @if($canDelete)
                                 @if($customer->orders_count > 0)
                                 <button type="button" x-data @click="$dispatch('open-modal', 'customer-has-orders-{{ $customer->id }}')" class="p-1 text-gray-300 dark:text-gray-600 hover:text-gray-500" title="Can't delete: this customer has orders">
@@ -135,6 +137,8 @@
                                 </button>
                                 @endif
                             @endif
+                            --}}
+                            <x-active-toggle type="customers" :record="$customer" />
                         </div>
                     </td>
                 </tr>
@@ -151,6 +155,7 @@
 </div>
 
 <!-- Delete Modals -->
+{{-- Delete removed: records are made inactive instead.
 @if($canDelete)
 @foreach($customers->where('orders_count', 0) as $customer)
 <x-confirm-modal name="delete-customer-{{ $customer->id }}" title="Delete Customer">
@@ -169,6 +174,7 @@
     @include('v2.company.customers.partials.has-orders-modal', ['return' => 'index'])
 @endforeach
 @endif
+--}}
 
 @if($canCreate)
     @include('v2.company.customers.partials.create-modal')

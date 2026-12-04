@@ -21,7 +21,11 @@ class RoleController extends Controller
 
     public function index(Request $request, $company)
     {
-        $query = Role::query()->where('company_id', app('current.company')->id);
+        // The built-in Admin role cannot be edited, so it is not listed.
+        $query = Role::query()
+            ->where('company_id', app('current.company')->id)
+            ->where('is_system', false)
+            ->whereNotIn('name', ['admin', 'company_admin']);
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');

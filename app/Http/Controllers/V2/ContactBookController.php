@@ -20,6 +20,7 @@ class ContactBookController extends Controller
 
             if ($customer) {
                 $customerEntries = $customer->addresses()
+                    ->where('is_active', true)
                     ->with('accessorials')
                     ->orderByDesc('is_billing')
                     ->orderBy('company_name')
