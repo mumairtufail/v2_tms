@@ -82,11 +82,7 @@
                         @endif
                     </td>
                     <td class="px-3 py-2">
-                        @if($carrier->is_active)
-                        <span class="px-2 py-0.5 text-xs rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">Active</span>
-                        @else
-                        <span class="px-2 py-0.5 text-xs rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400">Inactive</span>
-                        @endif
+                        <x-active-toggle type="carriers" :record="$carrier" />
                     </td>
                     <td class="px-3 py-2 text-right">
                         <div class="flex items-center justify-end gap-0.5">
@@ -102,7 +98,6 @@
                             </button>
                             @endif
                             --}}
-                            <x-active-toggle type="carriers" :record="$carrier" />
                         </div>
                     </td>
                 </tr>

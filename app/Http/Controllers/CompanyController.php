@@ -234,6 +234,21 @@ class CompanyController extends Controller
         }
     }
 
+    public function toggleStatus(Request $request, Company $company)
+    {
+        if ($company->is_deleted) {
+            abort(404);
+        }
+
+        if ($company->is_active && ! $company->canBeDeactivatedBy($request->user())) {
+            return back()->with('error', 'This organization cannot be made inactive.');
+        }
+
+        $company->update(['is_active' => ! $company->is_active]);
+
+        return back()->with('success', $company->name.' is now '.($company->is_active ? 'active.' : 'inactive.'));
+    }
+
     /**
      * Remove the specified resource from storage.
      */

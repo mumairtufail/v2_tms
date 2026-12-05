@@ -120,11 +120,12 @@
                                 </span>
                             </td>
                             <td class="px-6 py-4">
-                                @if($user->status === 'active' || $user->is_active)
-                                <span class="px-2 py-0.5 text-[10px] font-medium rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">Active</span>
-                                @else
-                                <span class="px-2 py-0.5 text-[10px] font-medium rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400">Inactive</span>
-                                @endif
+                                <x-status-switch
+                            :action="route('admin.users.toggle-status', $user)"
+                            :on="! $user->isInactive()"
+                            :name="'status-user-'.$user->id"
+                            :editable="! $user->is_super_admin && $user->id !== auth()->id()"
+                            message="They will be signed out and cannot sign in until you activate them again." />
                             </td>
                             <td class="px-6 py-4 text-right">
                                 <div class="flex items-center justify-end gap-2">

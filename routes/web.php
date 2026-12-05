@@ -47,6 +47,8 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\IsSuperAdmin::class]
     Route::get('/dashboard', [App\Http\Controllers\AdminController::class, 'index'])->name('dashboard');
     Route::get('/companies/generate-shortcode', [App\Http\Controllers\CompanyController::class, 'generateShortcode'])->name('companies.generate-shortcode');
     Route::resource('companies', App\Http\Controllers\CompanyController::class)->except(['destroy']);
+    Route::post('/companies/{company}/toggle-status', [App\Http\Controllers\CompanyController::class, 'toggleStatus'])->name('companies.toggle-status');
+    Route::post('/users/{user}/toggle-status', [App\Http\Controllers\Admin\UserController::class, 'toggleStatus'])->name('users.toggle-status');
     Route::resource('users', App\Http\Controllers\Admin\UserController::class)->except(['destroy']);
     Route::post('/users/{user}/impersonate', [App\Http\Controllers\Admin\UserController::class, 'impersonate'])->name('users.impersonate');
     Route::get('/logs', [App\Http\Controllers\Admin\ActivityLogController::class, 'index'])->name('logs');

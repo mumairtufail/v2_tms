@@ -63,27 +63,14 @@
                                 </button>
                             </form>
                         @else
-                            @if($plugin->is_enabled_company)
-                                <form action="{{ route('v2.plugins.toggle', ['company' => $company->slug]) }}" method="POST">
-                                    @csrf
-                                    <input type="hidden" name="plugin_slug" value="{{ $plugin->slug }}">
-                                    <input type="hidden" name="is_active" value="0">
-                                    <button type="submit" class="w-full px-4 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                        Deactivate
-                                    </button>
-                                </form>
-                            @else
-                                <form action="{{ route('v2.plugins.toggle', ['company' => $company->slug]) }}" method="POST">
-                                    @csrf
-                                    <input type="hidden" name="plugin_slug" value="{{ $plugin->slug }}">
-                                    <input type="hidden" name="is_active" value="1">
-                                    <button type="submit" class="w-full px-4 py-2 bg-white dark:bg-gray-800 border border-green-200 dark:border-green-900/50 hover:bg-green-50 dark:hover:bg-green-900/20 text-green-700 dark:text-green-400 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                        Activate
-                                    </button>
-                                </form>
-                            @endif
+                            <div class="flex justify-center py-1">
+                                <x-status-switch
+                                    :action="route('v2.plugins.toggle', ['company' => $company->slug])"
+                                    :on="(bool) $plugin->is_enabled_company"
+                                    :name="'status-plugin-'.$plugin->slug"
+                                    :fields="['plugin_slug' => $plugin->slug, 'is_active' => $plugin->is_enabled_company ? 0 : 1]"
+                                    message="The plugin stops working until you activate it again." />
+                            </div>
 
                             <form action="{{ route('v2.plugins.uninstall', ['company' => $company->slug, 'slug' => $plugin->slug]) }}" method="POST" onsubmit="return confirm('Are you sure? This will remove the plugin globally.');">
                                 @csrf

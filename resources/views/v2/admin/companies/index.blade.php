@@ -92,11 +92,12 @@
                     </td>
                     <td class="px-3 py-2 text-gray-900 dark:text-white font-medium hidden md:table-cell">{{ $company->users_count ?? 0 }}</td>
                     <td class="px-3 py-2">
-                        @if($company->is_active)
-                        <span class="px-2 py-0.5 text-xs rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">Active</span>
-                        @else
-                        <span class="px-2 py-0.5 text-xs rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400">Inactive</span>
-                        @endif
+                        <x-status-switch
+                            :action="route('admin.companies.toggle-status', $company)"
+                            :on="(bool) $company->is_active"
+                            :name="'status-company-'.$company->id"
+                            :editable="$company->canBeDeactivatedBy(auth()->user())"
+                            message="Its users and customers will not be able to sign in until you activate it again." />
                     </td>
                     <td class="px-3 py-2 text-right">
                         <div class="flex items-center justify-end gap-0.5">

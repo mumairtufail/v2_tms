@@ -24,6 +24,8 @@ class PortalCompanyContext
             $company = Company::where('slug', $company)->firstOrFail();
         }
 
+        abort_if($company->is_active === false, 403, 'This company is currently inactive.');
+
         app()->instance('current.company', $company);
         config(['app.current_company_id' => $company->id]);
 

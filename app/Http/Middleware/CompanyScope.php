@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use App\Models\Company;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -33,6 +34,16 @@ class CompanyScope
         // if (!$request->user()->is_super_admin && !$request->user()->canAccessCompany($company)) {
         if (!$request->user()->canAccessCompany($company)) {
             abort(403, 'You do not have access to this company');
+        }
+
+        // Impersonation is exempt so an inactive organization can still be inspected
+        if ($company->is_active === false && ! $request->session()->has('impersonating_original_id')) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')
+                ->with('error', 'Your organization is inactive. Please contact your administrator.');
         }
 
         // Store company in app container for global access

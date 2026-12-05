@@ -114,11 +114,7 @@
                     <td class="px-3 py-2 text-gray-500 hidden lg:table-cell whitespace-nowrap">{{ $customer->locationSharingLabel() }}</td>
                     <td class="px-3 py-2 text-gray-500 hidden lg:table-cell">{{ $customer->network_customer ? 'Yes' : 'No' }}</td>
                     <td class="px-3 py-2">
-                        @if($customer->is_active)
-                        <span class="px-2 py-0.5 text-xs rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">Active</span>
-                        @else
-                        <span class="px-2 py-0.5 text-xs rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400">Inactive</span>
-                        @endif
+                        <x-active-toggle type="customers" :record="$customer" />
                     </td>
                     <td class="px-3 py-2 text-right">
                         <div class="flex items-center justify-end gap-0.5">
@@ -138,7 +134,6 @@
                                 @endif
                             @endif
                             --}}
-                            <x-active-toggle type="customers" :record="$customer" />
                         </div>
                     </td>
                 </tr>

@@ -107,11 +107,12 @@
                         @endif
                     </td>
                     <td class="px-3 py-2">
-                        @if($user->status === 'active')
-                        <span class="px-2 py-0.5 text-xs rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">Active</span>
-                        @else
-                        <span class="px-2 py-0.5 text-xs rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400">Inactive</span>
-                        @endif
+                        <x-status-switch
+                            :action="route('v2.users.toggle-status', ['company' => app('current.company'), 'user' => $user->id])"
+                            :on="$user->status === 'active'"
+                            :name="'status-user-'.$user->id"
+                            :editable="$user->id !== auth()->id() && auth()->user()->hasPermission('users', 'delete') && $user->canBeManagedBy(auth()->user())"
+                            message="They will be signed out and cannot sign in until you activate them again." />
                     </td>
                     <td class="px-3 py-2 text-right">
                         <div class="flex items-center justify-end gap-0.5">
@@ -122,20 +123,6 @@
                             <a href="{{ route('v2.users.edit', ['company' => app('current.company'), 'user' => $user->id]) }}" class="p-1 text-gray-400 hover:text-primary-600" title="Edit">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                             </a>
-                            @if($user->id !== auth()->id() && auth()->user()->hasPermission('users', 'delete'))
-                            <form action="{{ route('v2.users.toggle-status', ['company' => app('current.company'), 'user' => $user->id]) }}" method="POST" class="inline-flex">
-                                @csrf
-                                @if($user->status === 'active')
-                                <button type="submit" class="p-1 text-gray-400 hover:text-amber-600" title="Deactivate">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
-                                </button>
-                                @else
-                                <button type="submit" class="p-1 text-gray-400 hover:text-green-600" title="Activate">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                </button>
-                                @endif
-                            </form>
-                            @endif
                             @endif
                             {{-- Delete removed: records are made inactive instead.
                             @if(auth()->user()->hasPermission('users', 'delete') && $user->id !== auth()->id() && $user->canBeManagedBy(auth()->user()))

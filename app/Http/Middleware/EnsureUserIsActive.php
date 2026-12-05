@@ -17,7 +17,11 @@ class EnsureUserIsActive
     public function handle(Request $request, Closure $next): Response
     {
         if (Auth::check() && !$request->session()->has('impersonating_original_id')) {
-            if (Auth::user()->is_active === 0) {
+            $user = Auth::user();
+
+            // is_active is cast to boolean, so comparing it with 0 never matched.
+            // Strict checks: an attribute that was not loaded does not sign anyone out.
+            if ($user->is_active === false || $user->status === 'inactive' || $user->is_deleted) {
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();

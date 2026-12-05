@@ -213,6 +213,18 @@ class UserController extends Controller
         ]);
     }
 
+    public function toggleStatus(Request $request, User $user)
+    {
+        if ($user->is_super_admin || $user->id === $request->user()->id) {
+            return back()->with('error', 'This account cannot be made inactive.');
+        }
+
+        $activate = $user->isInactive();
+        $user->update(['is_active' => $activate, 'status' => $activate ? 'active' : 'inactive']);
+
+        return back()->with('success', 'User is now '.($activate ? 'active.' : 'inactive.'));
+    }
+
     /**
      * Impersonate a company user as super admin.
      */

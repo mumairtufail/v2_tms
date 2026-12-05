@@ -66,6 +66,13 @@ class Company extends Model
         return $this->hasMany(Role::class)->where('is_active', true);
     }
 
+    /** The platform's own company, and the actor's, must stay usable. */
+    public function canBeDeactivatedBy(User $actor): bool
+    {
+        return $this->id !== $actor->company_id
+            && ! $this->roles()->where('name', 'super_admin')->exists();
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true)->where('is_deleted', false);
