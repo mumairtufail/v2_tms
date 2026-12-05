@@ -28,19 +28,22 @@
     <!-- Right Side -->
     <div class="flex items-center gap-3">
         <!-- Search Button -->
-        <button class="flex items-center justify-center w-10 h-10 rounded-xl text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-800 transition-colors">
+        <x-tooltip text="Search is not available yet" position="bottom">
+        <button type="button" aria-label="Search" class="flex items-center justify-center w-10 h-10 rounded-xl text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-800 transition-colors">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
             </svg>
         </button>
+        </x-tooltip>
 
         @if($currentCompany)
         <!-- Customer Portal Login -->
+        <x-tooltip text="Customer portal login" position="bottom">
         <a
             href="{{ route('portal.login', ['company' => $currentCompany->slug]) }}"
             target="_blank"
             rel="noopener"
-            title="Customer Portal Login"
+            aria-label="Customer portal login"
             class="relative flex items-center justify-center w-10 h-10 rounded-xl text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-800 transition-colors"
         >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -49,13 +52,15 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 18h6m0 0l-2.5-2.5M21 18l-2.5 2.5"/>
             </svg>
         </a>
+        </x-tooltip>
         @endif
 
         <!-- Dark Mode Toggle -->
+        <x-tooltip text="Light / dark mode" position="bottom">
         <button 
             @click="darkMode = !darkMode; localStorage.setItem('{{ 'darkMode:user:' . (auth()->id() ?? 'guest') }}', darkMode)"
             class="relative flex items-center justify-center w-10 h-10 rounded-xl text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-800 transition-all duration-300"
-            :title="darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+            :aria-label="darkMode ? 'Switch to light mode' : 'Switch to dark mode'"
         >
             <!-- Sun Icon (shown in dark mode) -->
             <svg 
@@ -84,6 +89,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
             </svg>
         </button>
+        </x-tooltip>
 
 
         <!-- Notifications -->
@@ -127,20 +133,20 @@
                 x-transition:leave="transition ease-in duration-150"
                 x-transition:leave-start="opacity-100 scale-100"
                 x-transition:leave-end="opacity-0 scale-95"
-                class="absolute right-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700 py-2 z-50"
+                class="absolute right-0 mt-1 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700 py-1 z-50"
                 style="display: none;"
             >
                 <!-- Account -->
-                <div class="px-4 py-3 border-b border-gray-100 dark:border-gray-700 space-y-3">
+                <div class="px-3 py-2 border-b border-gray-100 dark:border-gray-700 space-y-1.5">
                     <div class="min-w-0">
                         <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Signed in as</p>
-                        <p class="mt-0.5 text-sm text-gray-900 dark:text-white truncate" title="{{ auth()->user()->email }}">{{ auth()->user()->email }}</p>
+                        <p class="text-xs text-gray-900 dark:text-white truncate" title="{{ auth()->user()->email }}">{{ auth()->user()->email }}</p>
                     </div>
                     @if($currentCompany)
                         <div class="min-w-0">
                             <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Company</p>
-                            <div class="mt-0.5 flex items-center gap-2">
-                                <p class="min-w-0 flex-1 text-sm text-gray-900 dark:text-white truncate" title="{{ $currentCompany->name }}">{{ $currentCompany->name }}</p>
+                            <div class="flex items-start gap-2">
+                                <p class="min-w-0 flex-1 text-xs leading-4 text-gray-900 dark:text-white break-words">{{ $currentCompany->name }}</p>
                                 @if($currentCompany->shortcode)
                                     <span class="shrink-0 rounded bg-primary-50 dark:bg-primary-900/30 px-1.5 py-0.5 text-[10px] font-semibold text-primary-700 dark:text-primary-300">{{ $currentCompany->shortcode }}</span>
                                 @endif
@@ -150,8 +156,8 @@
                 </div>
                 
                 <!-- Menu Items -->
-                <div class="py-2">
-                    <a href="{{ $currentCompany ? route('v2.profile.edit', ['company' => $currentCompany->slug]) : route('admin.profile') }}" class="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                <div class="py-1">
+                    <a href="{{ $currentCompany ? route('v2.profile.edit', ['company' => $currentCompany->slug]) : route('admin.profile') }}" class="flex items-center gap-2 px-3 py-1.5 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                         <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                         </svg>
@@ -160,10 +166,10 @@
                 </div>
                 
                 <!-- Logout -->
-                <div class="border-t border-gray-100 dark:border-gray-700 py-2">
+                <div class="border-t border-gray-100 dark:border-gray-700 pt-1">
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button type="submit" class="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-left">
+                        <button type="submit" class="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-left">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                             </svg>
