@@ -179,8 +179,8 @@
                                                 {{ $stop->address_1 }}<br>
                                                 {{ $stop->city }}, {{ $stop->state }} {{ $stop->postal_code }}
                                             </div>
-                                            @if($stop->contact_phone)
-                                                <div class="text-[10px] font-bold text-gray-400 mt-2 uppercase">Contact: {{ $stop->contact_name }} | {{ $stop->contact_phone }}</div>
+                                            @if($stop->contact_name || $stop->contact_phone)
+                                                <div class="text-[10px] font-bold text-gray-400 mt-2 uppercase">Contact: {{ implode(' | ', array_filter([$stop->contact_name, $stop->contact_phone])) }}</div>
                                             @endif
                                         </div>
 
@@ -195,8 +195,8 @@
                                                 {{ $consignee['address_1'] ?? '' }}<br>
                                                 {{ $consignee['city'] ?? '' }}, {{ $consignee['state'] ?? '' }} {{ $consignee['zip'] ?? '' }}
                                             </div>
-                                            @if($consignee['phone'] ?? null)
-                                                <div class="text-[10px] font-bold text-gray-400 mt-2 uppercase">Contact: {{ $consignee['contact_name'] ?? 'N/A' }} | {{ $consignee['phone'] }}</div>
+                                            @if(($consignee['contact_name'] ?? null) || ($consignee['phone'] ?? null))
+                                                <div class="text-[10px] font-bold text-gray-400 mt-2 uppercase">Contact: {{ implode(' | ', array_filter([$consignee['contact_name'] ?? null, $consignee['phone'] ?? null])) }}</div>
                                             @endif
                                         </div>
                                     </div>
@@ -219,7 +219,7 @@
                                             <div class="p-3">
                                                 <span class="text-[9px] font-black text-gray-400 uppercase block mb-1">Weight/Qty</span>
                                                 <span class="text-[11px] font-bold text-gray-900 dark:text-white">
-                                                    {{ $stop->commodities->sum('weight') }} lbs / {{ $stop->commodities->sum('qty') }} units
+                                                    {{ $stop->commodities->sum('weight') }} lbs / {{ $stop->commodities->sum('quantity') }} units
                                                 </span>
                                             </div>
                                         </div>
@@ -229,7 +229,7 @@
                                                 <div class="space-y-1">
                                                     @foreach($stop->commodities as $commodity)
                                                         <div class="text-[10px] flex justify-between text-gray-600 dark:text-gray-400">
-                                                            <span>{{ $commodity->qty }} x {{ $commodity->type }} - {{ $commodity->description }}</span>
+                                                            <span>{{ $commodity->quantity }} x {{ implode(' - ', array_filter([$commodity->type, $commodity->description])) }}</span>
                                                             <span class="font-bold text-gray-900 dark:text-white">{{ $commodity->weight }} lbs</span>
                                                         </div>
                                                     @endforeach
@@ -269,27 +269,27 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800 border-b border-gray-100 dark:border-gray-800">
-                            @php $lines = app(\App\Services\ManifestService::class)->quotedLines($manifest); @endphp
+                            @php $lines = app(\App\Services\ManifestService::class)->carrierChargeLines($manifest); @endphp
                             @forelse($lines as $line)
                                 <tr>
                                     <td class="px-4 py-4">
-                                        <div class="text-gray-900 dark:text-white font-black">{{ $line['description'] }}</div>
+                                        <div class="text-gray-900 dark:text-white font-black">{{ $line->description ?: ucfirst($line->type) }}</div>
                                     </td>
-                                    <td class="px-4 py-4 text-right text-gray-600 dark:text-gray-400 font-medium">{{ $line['qty'] }}</td>
-                                    <td class="px-4 py-4 text-right text-gray-600 dark:text-gray-400 font-medium">${{ number_format($line['rate'], 2) }}</td>
-                                    <td class="px-4 py-4 text-right text-gray-900 dark:text-white font-black">${{ number_format($line['amount'], 2) }}</td>
+                                    <td class="px-4 py-4 text-right text-gray-600 dark:text-gray-400 font-medium">{{ $line->qty }}</td>
+                                    <td class="px-4 py-4 text-right text-gray-600 dark:text-gray-400 font-medium">${{ number_format((float) $line->rate, 2) }}</td>
+                                    <td class="px-4 py-4 text-right text-gray-900 dark:text-white font-black">${{ number_format((float) $line->est_cost, 2) }}</td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="px-4 py-8 text-center text-gray-400 italic" colspan="4">No quoted charges recorded</td>
+                                    <td class="px-4 py-8 text-center text-gray-400 italic" colspan="4">No carrier charges recorded</td>
                                 </tr>
                             @endforelse
                         </tbody>
                         <tfoot>
                             <tr>
-                                <td colspan="3" class="px-4 py-6 text-right font-black text-gray-500 uppercase tracking-widest text-[10px]">Total Quoted Amount</td>
+                                <td colspan="3" class="px-4 py-6 text-right font-black text-gray-500 uppercase tracking-widest text-[10px]">Total Carrier Pay</td>
                                 <td class="px-4 py-6 text-right">
-                                    <span class="text-2xl font-black text-primary-600">${{ number_format($lines->sum('amount'), 2) }} CAD</span>
+                                    <span class="text-2xl font-black text-primary-600">${{ number_format((float) $lines->sum('est_cost'), 2) }} CAD</span>
                                 </td>
                             </tr>
                         </tfoot>

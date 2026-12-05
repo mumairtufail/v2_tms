@@ -190,32 +190,22 @@ class ManifestService
     }
 
     /**
-     * The customer quote lines to print on this manifest's rate confirmation.
+     * The carrier cost lines to print on this manifest's rate confirmation.
      *
-     * An order split across manifests is counted by the share of its stops that sit
-     * here, the same way financialSummary counts its revenue.
+     * The document goes to the carrier, so it never shows what the customer was quoted.
+     * Lines entered for an inactive order are left off, like the order itself.
      */
-    public function quotedLines(Manifest $manifest): Collection
+    public function carrierChargeLines(Manifest $manifest): Collection
     {
-        $manifest->loadMissing(['orderStops.order.stops', 'orderStops.order.quote.costs']);
+        $manifest->loadMissing('costEstimates');
 
-        return $manifest->orderStops->pluck('order')->filter()->unique('id')->values()
-            ->flatMap(function (Order $order) use ($manifest) {
-                $stopsHere = $manifest->orderStops->where('order_id', $order->id)->count();
-                $share = $stopsHere / max(1, $order->stops->count());
-                $part = $share < 1 ? " ({$stopsHere} of {$order->stops->count()} legs)" : '';
+        $inactive = Order::whereIn('id', $manifest->costEstimates->pluck('order_id')->filter())->get()
+            ->filter->isInactive()
+            ->modelKeys();
 
-                return ($order->quote?->costs ?? collect())
-                    ->where('category', 'customer')
-                    ->filter(fn ($line) => (float) $line->cost > 0)
-                    ->map(fn ($line) => [
-                        'description' => ($line->description ?: $line->type).' - '.$order->order_number.$part,
-                        'qty' => (float) $line->qty,
-                        'rate' => (float) $line->rate,
-                        'amount' => round((float) $line->cost * $share, 2),
-                    ])
-                    ->values();
-            })
+        return $manifest->costEstimates
+            ->reject(fn ($line) => in_array($line->order_id, $inactive))
+            ->sortBy('id')
             ->values();
     }
 
