@@ -60,7 +60,6 @@
     </div>
 
     <!-- Active Filters -->
-    <x-inactive-switch />
     <x-filter-tags :filters="['search', 'status']" />
 
     <!-- Table -->
@@ -97,7 +96,7 @@
             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                 @forelse($customers as $index => $customer)
                 @php $showUrl = route('v2.customers.show', ['company' => $company->slug, 'customer' => $customer->id]); @endphp
-                <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/30">
+                <tr class="{{ $customer->isInactive() ? 'opacity-60' : '' }} hover:bg-gray-50 dark:hover:bg-gray-800/30">
                     <td class="px-3 py-2 text-gray-500">{{ $customers->firstItem() + $index }}</td>
                     <td class="px-3 py-2 text-gray-900 dark:text-white font-medium">
                         <a href="{{ $showUrl }}" class="flex items-center gap-2.5 min-w-0 hover:text-primary-600 dark:hover:text-primary-400">

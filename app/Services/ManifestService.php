@@ -20,7 +20,6 @@ class ManifestService
     public function getManifests(int $companyId, array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $query = Manifest::where('company_id', $companyId)
-            ->where('is_active', ! request()->boolean('inactive'))
             ->with(['drivers', 'carriers', 'equipments', 'stops', 'orders' => fn ($q) => $q->where('orders.is_active', true)]);
 
         if (!empty($filters['search'])) {

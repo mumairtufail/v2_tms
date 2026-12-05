@@ -86,7 +86,6 @@
     @endif
 
     <!-- 5. Orders Table -->
-    <x-inactive-switch />
     <x-table-container>
         <table class="w-full text-sm">
             <thead class="bg-gray-50 dark:bg-gray-800/50">
@@ -108,7 +107,7 @@
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                 @forelse($orders as $index => $order)
-                <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors group cursor-pointer" @click="window.location.href='{{ route('v2.orders.edit', ['company' => $company->slug, 'order' => $order->id]) }}'">
+                <tr class="{{ $order->isInactive() ? 'opacity-60' : '' }} hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors group cursor-pointer" @click="window.location.href='{{ route('v2.orders.edit', ['company' => $company->slug, 'order' => $order->id]) }}'">
                     <td class="px-4 py-2 align-top" @click.stop>
                         <input type="checkbox" value="{{ $order->id }}" x-model="selected" class="rounded border-gray-300 text-primary-600 focus:ring-primary-500" @click.stop>
                     </td>

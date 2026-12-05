@@ -140,7 +140,7 @@ class UserController extends Controller
         $user->load('roles');
         
         $companies = Company::where('is_deleted', false)
-            ->where('is_active', true)
+            ->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $user->company_id))
             ->orderBy('name')
             ->pluck('name', 'id');
         

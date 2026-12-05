@@ -36,7 +36,6 @@ class OrderController extends Controller
     public function index(Request $request, Company $company)
     {
         $query = Order::where('company_id', $company->id)
-            ->where('is_active', ! request()->boolean('inactive'))
             ->with(['customer', 'stops', 'manifest', 'quote.costs']);
 
         // Search

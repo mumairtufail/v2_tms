@@ -47,7 +47,6 @@
     </div>
 
     <!-- Active Filters -->
-    <x-inactive-switch />
     <x-filter-tags :filters="['search', 'status']" />
 
     <!-- Table -->
@@ -65,7 +64,7 @@
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                 @forelse($equipment as $index => $item)
-                <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/30">
+                <tr class="{{ $item->isInactive() ? 'opacity-60' : '' }} hover:bg-gray-50 dark:hover:bg-gray-800/30">
                     <td class="px-3 py-2 text-gray-500">{{ $equipment->firstItem() + $index }}</td>
                     <td class="px-3 py-2 text-gray-900 dark:text-white font-medium">
                         <x-search-highlight :text="$item->name" :search="request('search')" />

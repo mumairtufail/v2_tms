@@ -69,7 +69,7 @@ class ActiveStateTest extends TestCase
         $this->assertFalse(Route::has('admin.users.destroy'));
     }
 
-    public function test_an_inactive_customer_leaves_the_list_and_the_order_picker(): void
+    public function test_an_inactive_customer_stays_listed_but_leaves_the_order_picker(): void
     {
         $this->actingAs($this->user);
 
@@ -77,9 +77,31 @@ class ActiveStateTest extends TestCase
         $this->assertTrue($this->customer->fresh()->isInactive());
 
         $this->assertEmpty($this->getJson($this->url('v2.orders.search-customers', ['q' => 'Acme']))->json());
-        $this->get($this->url('v2.customers.index'))->assertOk()->assertDontSee('Acme Foods');
-        $this->get($this->url('v2.customers.index', ['inactive' => 1]))->assertOk()->assertSee('Acme Foods');
+        // Still listed, with its switch, so it can be turned back on
+        foreach ([[], ['status' => ''], ['status' => 'inactive']] as $filter) {
+            $this->get($this->url('v2.customers.index', $filter))->assertOk()->assertSee('Acme Foods');
+        }
+        $this->get($this->url('v2.customers.index', ['status' => 'active']))->assertOk()->assertDontSee('Acme Foods');
+
+        $this->post($this->url('v2.active.customers', ['id' => $this->customer->id]), ['active' => 1]);
+        $this->assertFalse($this->customer->fresh()->isInactive());
     }
+
+    public function test_every_management_list_keeps_inactive_records(): void
+    {
+        $order = \App\Models\Order::create(['company_id' => $this->company->id, 'customer_id' => $this->customer->id, 'order_number' => 'ORD-GONE', 'order_type' => 'point_to_point', 'status' => 'draft']);
+        $manifest = \App\Models\Manifest::create(['company_id' => $this->company->id, 'code' => 'MAN-GONE', 'status' => 'pending']);
+        $equipment = \App\Models\Equipment::create(['company_id' => $this->company->id, 'name' => 'Trailer Gone', 'type' => 'Trailer']);
+
+        foreach ([$order, $manifest, $equipment, $this->carrier] as $record) {
+            $record->forceFill(['is_active' => false])->save();
+        }
+
+        $this->actingAs($this->user);
+
+        foreach (['orders' => $order->id, 'manifests' => $manifest->id, 'equipment' => $equipment->id, 'carriers' => $this->carrier->id] as $type => $id) {
+            $this->get($this->url("v2.{$type}.index"))->assertOk()->assertSee($this->url("v2.active.{$type}", ['id' => $id]), false);
+        }    }
 
     public function test_the_list_screens_render_with_a_deactivate_control(): void
     {

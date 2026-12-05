@@ -61,7 +61,6 @@
         </form>
     </div>
     
-    <x-inactive-switch />
     <x-filter-tags :filters="['search', 'status']" />
 
     <!-- Table -->
@@ -86,7 +85,7 @@
                 </thead>
                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                     @forelse($manifests as $manifest)
-                        <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                        <tr class="{{ $manifest->isInactive() ? 'opacity-60' : '' }} hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                             <td class="px-6 py-4">
                                 <input type="checkbox" value="{{ $manifest->id }}" x-model="selected" class="rounded border-gray-300 text-primary-600 focus:ring-primary-500">
                             </td>
