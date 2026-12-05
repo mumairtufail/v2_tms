@@ -68,11 +68,18 @@
             this.open = false;
         },
 
+        // Sent from the component root, never from the date input: $dispatch there
+        // re-triggered the input's own change handler and froze the page.
+        _emitChange() {
+            const root = this.$root;
+            this.$nextTick(() => root.dispatchEvent(new CustomEvent('change', { bubbles: true })));
+        },
+
         _save() {
             if (!this.dateVal) {
                 if (this.value) {
                     this.value = '';
-                    this.$nextTick(() => this.$dispatch('change'));
+                    this._emitChange();
                 }
                 return;
             }
@@ -80,14 +87,14 @@
             const hh = this.selH !== null ? String(this.selH).padStart(2,'0') : '00';
             const mm = this.selM !== null ? String(this.selM).padStart(2,'0') : '00';
             this.value = this.dateVal + 'T' + hh + ':' + mm;
-            this.$nextTick(() => this.$dispatch('change'));
+            this._emitChange();
         },
 
         clear() {
             this.value = ''; this.dateVal = '';
             this.selH = null; this.selM = null;
             this.open = false;
-            this.$nextTick(() => this.$dispatch('change'));
+            this._emitChange();
         },
 
         get timeLabel() {
