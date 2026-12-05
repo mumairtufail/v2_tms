@@ -29,7 +29,7 @@
                     <th class="px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">Role Name</th>
                     <th class="px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">Users</th>
                     <th class="px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">Permissions</th>
-                    <th class="w-32 px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400">Actions</th>
+                    <th class="px-3 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400">Actions</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -63,8 +63,9 @@
                             <x-tooltip :text="$isAdminRole ? 'Admin always has full access and cannot be edited' : 'Manage Permissions'" position="top">
                                 <button type="button"
                                     @if($isAdminRole) disabled @else @click="$dispatch('open-modal', 'permissions-role-{{ $role->id }}')" @endif
-                                    class="p-1 {{ $isAdminRole ? 'text-gray-300 dark:text-gray-700 cursor-not-allowed' : 'text-gray-400 hover:text-blue-600' }}">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11.536 19.464a3 3 0 01-.879.879l-2.121 2.121h-3v-3l2.121-2.121a3 3 0 01.879-.879L13.257 14.257A6 6 0 0119.5 13h.002z"/></svg>
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 mr-1 text-xs font-medium rounded-lg border transition-colors {{ $isAdminRole ? 'border-gray-200 dark:border-gray-800 text-gray-300 dark:text-gray-700 cursor-not-allowed' : 'border-primary-200 dark:border-primary-800 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 hover:bg-primary-100 dark:hover:bg-primary-900/40' }}">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                                    Permissions
                                 </button>
                             </x-tooltip>
 
