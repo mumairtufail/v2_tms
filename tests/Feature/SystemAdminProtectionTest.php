@@ -124,7 +124,7 @@ class SystemAdminProtectionTest extends TestCase
         $this->assertSame([$this->managerRole->id], $this->manager->roles()->pluck('roles.id')->all());
     }
 
-    public function test_the_screens_render_and_the_roles_list_hides_the_admin_role(): void
+    public function test_the_screens_render_and_the_roles_list_locks_the_admin_role(): void
     {
         $this->actingAs($this->admin);
 
@@ -133,9 +133,17 @@ class SystemAdminProtectionTest extends TestCase
             ->assertDontSee($this->url('v2.users.edit', ['user' => $this->systemAdmin->id]));
         $this->get($this->url('v2.users.edit', ['user' => $this->admin->id]))->assertOk();
 
-        $listed = $this->get($this->url('v2.roles.index'))->assertOk()->viewData('roles');
+        // The Admin role is listed first, locked: nothing on the page opens an editor for it
+        $page = $this->get($this->url('v2.roles.index'))->assertOk()
+            ->assertSee('Full access')
+            ->assertSee('Locked')
+            ->assertDontSee('permissions-role-'.$this->adminRole->id)
+            ->assertDontSee('edit-role-'.$this->adminRole->id)
+            ->assertDontSee('active-roles-'.$this->adminRole->id)
+            ->assertSee('edit-role-'.$this->managerRole->id);
 
-        $this->assertSame(['manager'], $listed->pluck('name')->all());
+        $this->assertSame($this->adminRole->id, $page->viewData('roles')->first()->id);
+        $this->assertCount(2, $page->viewData('roles'));
     }
 
     public function test_the_super_admin_creates_system_admins(): void

@@ -39,7 +39,7 @@
                     <td class="px-3 py-2 font-medium text-gray-900 dark:text-white">
                         <x-search-highlight :text="$role->display_name" :search="request('search')" />
                         @if($role->isProtectedAdmin())
-                            <span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-medium rounded bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 align-middle" title="Created with the company. It always has full access and cannot be renamed or deleted.">Built-in</span>
+                            <span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-medium rounded bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 align-middle" title="Created with the company. It always has full access and cannot be changed.">Built-in</span>
                         @endif
                     </td>
                     <td class="px-3 py-2 text-gray-500">
@@ -48,7 +48,7 @@
                         </span>
                     </td>
                     <td class="px-3 py-2 text-gray-500">
-                        {{ $role->permissions()->count() }} modules
+                        {{ $role->isProtectedAdmin() ? 'Full access' : $role->permissions()->count().' modules' }}
                     </td>
                     <td class="px-3 py-2 text-right">
                         @php
@@ -56,26 +56,25 @@
                             $roleUsersCount = $role->users_count ?? $role->users()->count();
                         @endphp
                         <div class="flex items-center justify-end gap-1">
-                            <!-- Permissions Button. Admin's grid is locked: it always carries full
-                                 access, so there is nothing here to edit (RoleController::updatePermissions
-                                 rejects the request regardless; this just saves the round trip). -->
+                            @if($isAdminRole)
+                            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-400 dark:text-gray-500" title="Nobody in the company can edit or deactivate this role. You can assign it to users.">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                Locked
+                            </span>
+                            @else
+                            <!-- Permissions Button -->
                             @if(auth()->user()->hasPermission('roles', 'update'))
-                            <x-tooltip :text="$isAdminRole ? 'Admin always has full access and cannot be edited' : 'Manage Permissions'" position="top">
-                                <button type="button"
-                                    @if($isAdminRole) disabled @else @click="$dispatch('open-modal', 'permissions-role-{{ $role->id }}')" @endif
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 mr-1 text-xs font-medium rounded-lg border transition-colors {{ $isAdminRole ? 'border-gray-200 dark:border-gray-800 text-gray-300 dark:text-gray-700 cursor-not-allowed' : 'border-primary-200 dark:border-primary-800 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 hover:bg-primary-100 dark:hover:bg-primary-900/40' }}">
+                            <x-tooltip text="Manage Permissions" position="top">
+                                <button type="button" @click="$dispatch('open-modal', 'permissions-role-{{ $role->id }}')"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 mr-1 text-xs font-medium rounded-lg border transition-colors border-primary-200 dark:border-primary-800 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 hover:bg-primary-100 dark:hover:bg-primary-900/40">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                                     Permissions
                                 </button>
                             </x-tooltip>
 
-                            <!-- Edit Button. The built-in Admin role keeps its name: renaming it
-                                 used to switch off its protection (RoleController::update refuses
-                                 it regardless; this just explains it before the click). -->
-                            <x-tooltip :text="$isAdminRole ? 'The Admin role is built in, so its name cannot be changed' : 'Edit Role Name'" position="top">
-                                <button type="button"
-                                    @if($isAdminRole) disabled aria-disabled="true" @else @click="$dispatch('open-modal', 'edit-role-{{ $role->id }}')" @endif
-                                    class="p-1 {{ $isAdminRole ? 'text-gray-300 dark:text-gray-700 cursor-not-allowed' : 'text-gray-400 hover:text-primary-600' }}">
+                            <!-- Edit Button -->
+                            <x-tooltip text="Edit Role Name" position="top">
+                                <button type="button" @click="$dispatch('open-modal', 'edit-role-{{ $role->id }}')" class="p-1 text-gray-400 hover:text-primary-600">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                 </button>
                             </x-tooltip>
@@ -102,11 +101,12 @@
                             @endif
                             --}}
                             <x-active-toggle type="roles" :record="$role" />
+                            @endif
                         </div>
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="5" class="px-3 py-6 text-center text-gray-500">No roles to show. The built-in Admin role is not listed here.</td></tr>
+                <tr><td colspan="5" class="px-3 py-6 text-center text-gray-500">No roles found</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -150,7 +150,7 @@
     </div>
 </x-modal>
 
-@foreach($roles as $role)
+@foreach($roles->getCollection()->reject->isProtectedAdmin() as $role)
 <!-- Edit Role Modal -->
 <x-modal name="edit-role-{{ $role->id }}" maxWidth="md">
     <div class="p-6">

@@ -21,11 +21,8 @@ class RoleController extends Controller
 
     public function index(Request $request, $company)
     {
-        // The built-in Admin role cannot be edited, so it is not listed.
         $query = Role::query()
-            ->where('company_id', app('current.company')->id)
-            ->where('is_system', false)
-            ->whereNotIn('name', ['admin', 'company_admin']);
+            ->where('company_id', app('current.company')->id);
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
@@ -35,7 +32,9 @@ class RoleController extends Controller
             $query->where('is_active', $request->status === 'active');
         }
 
-        $roles = $query->orderBy('created_at', 'desc')
+        // The built-in Admin role is listed first; the view shows it locked
+        $roles = $query->orderByDesc('is_system')
+            ->orderBy('created_at', 'desc')
             ->with('permissions') // Eager load permissions
             ->withCount('users') // Drives the "assigned users" delete guard in the view
             ->paginate(10)
