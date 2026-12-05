@@ -105,7 +105,7 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="5" class="px-3 py-6 text-center text-gray-500">No roles found</td></tr>
+                <tr><td colspan="5" class="px-3 py-6 text-center text-gray-500">No roles to show. The built-in Admin role is not listed here.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -107,5 +107,6 @@ class CompanyRoleAssignmentTest extends TestCase
 
         $this->assertSame(['company_admin'], $user->roles()->pluck('name')->all());
         $this->assertSame($company->id, (int) $user->roles()->first()->company_id);
+        $this->assertDatabaseHas('roles', ['company_id' => $company->id, 'name' => 'driver']);
     }
 }
