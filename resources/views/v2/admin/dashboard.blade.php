@@ -69,7 +69,7 @@
             </div>
             <div class="divide-y divide-gray-100 dark:divide-gray-800">
                 @forelse($topCompanies as $org)
-                <a href="{{ route('admin.companies.show', $org->id) }}" class="flex items-center gap-3 px-5 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                <a href="{{ route('admin.companies.show', $org) }}" class="flex items-center gap-3 px-5 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-800 text-xs font-bold text-gray-500 dark:text-gray-400">
                         {{ strtoupper(substr($org->shortcode ?: $org->name, 0, 2)) }}
                     </span>
@@ -93,7 +93,7 @@
             </div>
             <div class="divide-y divide-gray-100 dark:divide-gray-800">
                 @forelse($recentCompanies as $org)
-                <a href="{{ route('admin.companies.show', $org->id) }}" class="flex items-center gap-3 px-5 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                <a href="{{ route('admin.companies.show', $org) }}" class="flex items-center gap-3 px-5 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                     <div class="min-w-0 flex-1">
                         <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ $org->name }}</p>
                         <p class="text-xs text-gray-500 dark:text-gray-400">Added {{ $org->created_at?->diffForHumans() }}</p>
