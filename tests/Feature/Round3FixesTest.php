@@ -171,11 +171,11 @@ class Round3FixesTest extends TestCase
         $this->assertSame(200.0, (float) $manifest->costEstimates()->where('order_id', $second->id)->sum('est_cost'));
     }
 
-    public function test_rate_confirmation_shows_the_carrier_cost_not_the_quote(): void
+    public function test_rate_confirmation_shows_the_customer_quote_not_the_carrier_cost(): void
     {
         $manifest = $this->manifest();
         $this->order($this->customer(), 'quoted', 900, $manifest);
-        $manifest->costEstimates()->create($this->line('Freight', 'Haul to Toronto', 100));
+        $manifest->costEstimates()->create($this->line('Freight', 'Carrier cost', 100));
 
         $data = ['manifest' => $manifest->fresh(), 'company' => $this->company, 'user' => $this->user];
         $this->actingAs($this->user);
@@ -183,10 +183,9 @@ class Round3FixesTest extends TestCase
         foreach (['pdf.rate-confirmation', 'partials.rate-confirmation-modal'] as $view) {
             $html = view("v2.company.manifests.{$view}", $data)->render();
 
-            $this->assertStringContainsString('Total Carrier Pay', $html);
-            $this->assertStringContainsString('Haul to Toronto', $html);
-            $this->assertStringContainsString('$100.00', $html);
-            $this->assertStringNotContainsString('$900.00', $html);
+            $this->assertStringContainsString('Total Quoted Amount', $html);
+            $this->assertStringContainsString('$900.00', $html);
+            $this->assertStringNotContainsString('Carrier cost', $html);
         }
     }
 

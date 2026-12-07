@@ -15,7 +15,7 @@
                     </svg>
                     Rate Confirmation # {{ $manifest->code }}
                 </h2>
-                <p class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mt-1">Carrier Assignment Document</p>
+                <p class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mt-1">Customer Rate Confirmation</p>
             </div>
             <div class="flex items-center gap-3">
                 <a href="{{ route('v2.manifests.rate-confirmation.download', ['company' => $company->slug, 'manifest' => $manifest->id]) }}" 
@@ -269,27 +269,27 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800 border-b border-gray-100 dark:border-gray-800">
-                            @php $lines = app(\App\Services\ManifestService::class)->carrierChargeLines($manifest); @endphp
+                            @php $lines = app(\App\Services\ManifestService::class)->quotedLines($manifest); @endphp
                             @forelse($lines as $line)
                                 <tr>
                                     <td class="px-4 py-4">
-                                        <div class="text-gray-900 dark:text-white font-black">{{ $line->description ?: ucfirst($line->type) }}</div>
+                                        <div class="text-gray-900 dark:text-white font-black">{{ $line['description'] }}</div>
                                     </td>
-                                    <td class="px-4 py-4 text-right text-gray-600 dark:text-gray-400 font-medium">{{ $line->qty }}</td>
-                                    <td class="px-4 py-4 text-right text-gray-600 dark:text-gray-400 font-medium">${{ number_format((float) $line->rate, 2) }}</td>
-                                    <td class="px-4 py-4 text-right text-gray-900 dark:text-white font-black">${{ number_format((float) $line->est_cost, 2) }}</td>
+                                    <td class="px-4 py-4 text-right text-gray-600 dark:text-gray-400 font-medium">{{ $line['qty'] }}</td>
+                                    <td class="px-4 py-4 text-right text-gray-600 dark:text-gray-400 font-medium">${{ number_format($line['rate'], 2) }}</td>
+                                    <td class="px-4 py-4 text-right text-gray-900 dark:text-white font-black">${{ number_format($line['amount'], 2) }}</td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="px-4 py-8 text-center text-gray-400 italic" colspan="4">No carrier charges recorded</td>
+                                    <td class="px-4 py-8 text-center text-gray-400 italic" colspan="4">No quoted charges recorded</td>
                                 </tr>
                             @endforelse
                         </tbody>
                         <tfoot>
                             <tr>
-                                <td colspan="3" class="px-4 py-6 text-right font-black text-gray-500 uppercase tracking-widest text-[10px]">Total Carrier Pay</td>
+                                <td colspan="3" class="px-4 py-6 text-right font-black text-gray-500 uppercase tracking-widest text-[10px]">Total Quoted Amount</td>
                                 <td class="px-4 py-6 text-right">
-                                    <span class="text-2xl font-black text-primary-600">${{ number_format((float) $lines->sum('est_cost'), 2) }} CAD</span>
+                                    <span class="text-2xl font-black text-primary-600">${{ number_format($lines->sum('amount'), 2) }} CAD</span>
                                 </td>
                             </tr>
                         </tfoot>

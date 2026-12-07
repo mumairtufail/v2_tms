@@ -433,24 +433,24 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @php $lines = app(\App\Services\ManifestService::class)->carrierChargeLines($manifest); @endphp
+                    @php $lines = app(\App\Services\ManifestService::class)->quotedLines($manifest); @endphp
                     @forelse($lines as $line)
                         <tr>
-                            <td>{{ $line->description ?: ucfirst($line->type) }}</td>
-                            <td style="text-align: right">{{ $line->qty }}</td>
-                            <td style="text-align: right">${{ number_format((float) $line->rate, 2) }}</td>
-                            <td style="text-align: right">${{ number_format((float) $line->est_cost, 2) }}</td>
+                            <td>{{ $line['description'] }}</td>
+                            <td style="text-align: right">{{ $line['qty'] }}</td>
+                            <td style="text-align: right">${{ number_format($line['rate'], 2) }}</td>
+                            <td style="text-align: right">${{ number_format($line['amount'], 2) }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" style="color: #999; font-style: italic; text-align: center;">No carrier charges recorded</td>
+                            <td colspan="4" style="color: #999; font-style: italic; text-align: center;">No quoted charges recorded</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
             <div class="financial-total">
-                <span style="font-size: 10px; text-transform: uppercase; margin-right: 20px;">Total Carrier Pay</span>
-                ${{ number_format((float) $lines->sum('est_cost'), 2) }}
+                <span style="font-size: 10px; text-transform: uppercase; margin-right: 20px;">Total Quoted Amount</span>
+                ${{ number_format($lines->sum('amount'), 2) }}
             </div>
         </div>
 
