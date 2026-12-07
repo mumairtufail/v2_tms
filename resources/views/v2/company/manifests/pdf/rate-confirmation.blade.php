@@ -450,7 +450,7 @@
             </table>
             <div class="financial-total">
                 <span style="font-size: 10px; text-transform: uppercase; margin-right: 20px;">Total Quoted Amount</span>
-                ${{ number_format($lines->sum('amount'), 2) }}
+                ${{ number_format($lines->sum('amount'), 2) }} {{ app(\App\Services\ManifestService::class)->quoteCurrency($manifest) }}
             </div>
         </div>
 

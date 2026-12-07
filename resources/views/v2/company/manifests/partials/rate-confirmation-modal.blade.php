@@ -289,7 +289,7 @@
                             <tr>
                                 <td colspan="3" class="px-4 py-6 text-right font-black text-gray-500 uppercase tracking-widest text-[10px]">Total Quoted Amount</td>
                                 <td class="px-4 py-6 text-right">
-                                    <span class="text-2xl font-black text-primary-600">${{ number_format($lines->sum('amount'), 2) }} CAD</span>
+                                    <span class="text-2xl font-black text-primary-600">${{ number_format($lines->sum('amount'), 2) }} {{ app(\App\Services\ManifestService::class)->quoteCurrency($manifest) }}</span>
                                 </td>
                             </tr>
                         </tfoot>

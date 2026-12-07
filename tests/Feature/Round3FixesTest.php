@@ -186,6 +186,7 @@ class Round3FixesTest extends TestCase
             $this->assertStringContainsString('Total Quoted Amount', $html);
             $this->assertStringContainsString('$900.00', $html);
             $this->assertStringNotContainsString('Carrier cost', $html);
+            $this->assertStringContainsString('$900.00 ' . $manifest->orderStops()->first()->order->customer->currency, $html);
         }
     }
 

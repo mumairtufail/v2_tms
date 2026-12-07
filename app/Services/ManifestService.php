@@ -221,6 +221,14 @@ class ManifestService
             ->values();
     }
 
+    /** The currency the quote is in: the customer's, taken from the first order on the manifest. */
+    public function quoteCurrency(Manifest $manifest): string
+    {
+        $manifest->loadMissing('orderStops.order.customer');
+
+        return $manifest->orderStops->pluck('order.customer.currency')->filter()->first() ?: 'USD';
+    }
+
     /**
      * Financial roll-up for a manifest.
      *
